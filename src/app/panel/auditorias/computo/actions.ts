@@ -711,6 +711,159 @@ export async function moverItem(
   }
 }
 
+type SolicitudSemana = {
+  laboratorioId: string;
+  trimestre: Trimestre;
+  numeroSemana: number;
+  anio: number | null;
+};
+
+type SolicitudSemanaValida = SolicitudSemana & { anio: number };
+
+function leerSolicitudSemana(formData: FormData): SolicitudSemana {
+  return {
+    laboratorioId: leerTexto(formData, "laboratorio_id"),
+    trimestre: leerTexto(formData, "trimestre") as Trimestre,
+    numeroSemana: Number.parseInt(leerTexto(formData, "numero_semana"), 10),
+    anio: anioValido(leerTexto(formData, "anio")),
+  };
+}
+
+function solicitudValida(
+  solicitud: SolicitudSemana
+): solicitud is SolicitudSemanaValida {
+  return (
+    Boolean(solicitud.laboratorioId) &&
+    TRIMESTRES.includes(solicitud.trimestre) &&
+    semanaValida(solicitud.numeroSemana) &&
+    solicitud.anio !== null
+  );
+}
+
+/** Vuelve al asistente conservando lo que el usuario ya había elegido. */
+function urlAsistente(solicitud: SolicitudSemana, mensaje?: string) {
+  const params = new URLSearchParams({ vista: "auditorias" });
+  if (solicitud.laboratorioId) params.set("lab", solicitud.laboratorioId);
+  if (TRIMESTRES.includes(solicitud.trimestre)) {
+    params.set("trimestre", solicitud.trimestre);
+  }
+  if (solicitud.anio !== null) params.set("anio", String(solicitud.anio));
+  if (mensaje) params.set("error", mensaje);
+  return `/panel/auditorias/computo?${params.toString()}`;
+}
+
+/**
+ * Devuelve el id de la semana (existente o recién creada) o un mensaje de
+ * error. No redirige: quien llama decide el destino.
+ */
+async function resolverSemana(
+  supabase: ReturnType<typeof createAdminClient>,
+  solicitud: SolicitudSemanaValida,
+  auditorId: string,
+  irAlDetalle: (id: string) => string
+): Promise<{ destino?: string; error?: string }> {
+  const { laboratorioId, trimestre, numeroSemana, anio } = solicitud;
+
+  const { data: existente } = await supabase
+    .from("auditorias_computo")
+    .select("id")
+    .eq("laboratorio_id", laboratorioId)
+    .eq("anio", anio)
+    .eq("trimestre", trimestre)
+    .eq("numero_semana", numeroSemana)
+    .maybeSingle();
+
+  if (existente) return { destino: irAlDetalle(existente.id) };
+
+  const [
+    { data: laboratorio },
+    { data: computadoras },
+    { data: items },
+    { data: ancla },
+    { data: config },
+  ] = await Promise.all([
+    supabase
+      .from("labs_computo")
+      .select("id")
+      .eq("id", laboratorioId)
+      .eq("activo", true)
+      .maybeSingle(),
+    supabase
+      .from("computadoras")
+      .select("id")
+      .eq("laboratorio_id", laboratorioId)
+      .eq("activo", true),
+    supabase.from("checklist_items").select("id").eq("activo", true),
+    supabase
+      .from("auditorias_computo")
+      .select("semana_inicio")
+      .eq("laboratorio_id", laboratorioId)
+      .eq("anio", anio)
+      .eq("trimestre", trimestre)
+      .eq("numero_semana", 1)
+      .maybeSingle(),
+    supabase
+      .from("trimestres_config")
+      .select("fecha_inicio")
+      .eq("anio", anio)
+      .eq("trimestre", trimestre)
+      .maybeSingle(),
+  ]);
+
+  if (!laboratorio) {
+    return { error: "El laboratorio no existe o está inactivo." };
+  }
+
+  if (!computadoras || computadoras.length === 0) {
+    return { error: "El laboratorio no tiene computadoras activas." };
+  }
+
+  if (!items || items.length === 0) {
+    return { error: "No hay ítems de checklist activos." };
+  }
+
+  const inicio =
+    ancla?.semana_inicio ??
+    config?.fecha_inicio ??
+    inicioTrimestre(trimestre, anio);
+  const semanaInicio = sumarDias(inicio, (numeroSemana - 1) * 7);
+
+  const { data: creada, error: errorInsert } = await supabase
+    .from("auditorias_computo")
+    .insert({
+      laboratorio_id: laboratorioId,
+      anio,
+      trimestre,
+      numero_semana: numeroSemana,
+      semana_inicio: semanaInicio,
+      auditor_id: auditorId,
+      estado: "borrador",
+    })
+    .select("id")
+    .single();
+
+  if (errorInsert || !creada) {
+    if (errorInsert?.code === "23505") {
+      const { data: otra } = await supabase
+        .from("auditorias_computo")
+        .select("id")
+        .eq("laboratorio_id", laboratorioId)
+        .eq("anio", anio)
+        .eq("trimestre", trimestre)
+        .eq("numero_semana", numeroSemana)
+        .maybeSingle();
+
+      if (otra) return { destino: irAlDetalle(otra.id) };
+      return { error: "Ya existe una semana con esa fecha." };
+    }
+
+    return { error: errorInsert?.message ?? "No se pudo crear la semana." };
+  }
+
+  revalidar(creada.id);
+  return { destino: irAlDetalle(creada.id) };
+}
+
 /**
  * Abre la semana elegida en el asistente (laboratorio → trimestre → semana).
  *
@@ -721,32 +874,18 @@ export async function moverItem(
 export async function abrirSemana(formData: FormData) {
   const perfil = await exigirChecklist();
 
-  const laboratorioId = leerTexto(formData, "laboratorio_id");
-  const trimestre = leerTexto(formData, "trimestre") as Trimestre;
-  const numeroSemana = Number.parseInt(leerTexto(formData, "numero_semana"), 10);
-  const anio = anioValido(leerTexto(formData, "anio"));
-
-  const volver = (mensaje?: string) => {
-    const params = new URLSearchParams({ vista: "auditorias" });
-    if (laboratorioId) params.set("lab", laboratorioId);
-    if (TRIMESTRES.includes(trimestre)) params.set("trimestre", trimestre);
-    if (anio !== null) params.set("anio", String(anio));
-    if (mensaje) params.set("error", mensaje);
-    return `/panel/auditorias/computo?${params.toString()}`;
-  };
+  const solicitud = leerSolicitudSemana(formData);
+  const volver = (mensaje?: string) => urlAsistente(solicitud, mensaje);
 
   if (!perfil) {
     redirect(volver("No autorizado."));
   }
 
-  if (
-    !laboratorioId ||
-    !TRIMESTRES.includes(trimestre) ||
-    !semanaValida(numeroSemana) ||
-    anio === null
-  ) {
+  if (!solicitudValida(solicitud)) {
     redirect(volver("Selecciona un laboratorio, un trimestre y una semana."));
   }
+
+  const { laboratorioId, trimestre } = solicitud;
 
   const irAlDetalle = (id: string) =>
     `/panel/auditorias/computo/${id}?lab=${laboratorioId}&trimestre=${trimestre}`;
@@ -756,103 +895,15 @@ export async function abrirSemana(formData: FormData) {
 
   try {
     const supabase = createAdminClient();
+    const resultado = await resolverSemana(
+      supabase,
+      solicitud,
+      perfil.id,
+      irAlDetalle
+    );
 
-    const { data: existente } = await supabase
-      .from("auditorias_computo")
-      .select("id")
-      .eq("laboratorio_id", laboratorioId)
-      .eq("anio", anio)
-      .eq("trimestre", trimestre)
-      .eq("numero_semana", numeroSemana)
-      .maybeSingle();
-
-    if (existente) {
-      destino = irAlDetalle(existente.id);
-    } else {
-      const [
-        { data: laboratorio },
-        { data: computadoras },
-        { data: items },
-        { data: ancla },
-        { data: config },
-      ] = await Promise.all([
-        supabase
-          .from("labs_computo")
-          .select("id")
-          .eq("id", laboratorioId)
-          .eq("activo", true)
-          .maybeSingle(),
-        supabase
-          .from("computadoras")
-          .select("id")
-          .eq("laboratorio_id", laboratorioId)
-          .eq("activo", true),
-        supabase.from("checklist_items").select("id").eq("activo", true),
-        supabase
-          .from("auditorias_computo")
-          .select("semana_inicio")
-          .eq("laboratorio_id", laboratorioId)
-          .eq("anio", anio)
-          .eq("trimestre", trimestre)
-          .eq("numero_semana", 1)
-          .maybeSingle(),
-        supabase
-          .from("trimestres_config")
-          .select("fecha_inicio")
-          .eq("anio", anio)
-          .eq("trimestre", trimestre)
-          .maybeSingle(),
-      ]);
-
-      if (!laboratorio) {
-        error = "El laboratorio no existe o está inactivo.";
-      } else if (!computadoras || computadoras.length === 0) {
-        error = "El laboratorio no tiene computadoras activas.";
-      } else if (!items || items.length === 0) {
-        error = "No hay ítems de checklist activos.";
-      } else {
-        const inicio =
-          ancla?.semana_inicio ??
-          config?.fecha_inicio ??
-          inicioTrimestre(trimestre, anio);
-        const semanaInicio = sumarDias(inicio, (numeroSemana - 1) * 7);
-
-        const { data: creada, error: errorInsert } = await supabase
-          .from("auditorias_computo")
-          .insert({
-            laboratorio_id: laboratorioId,
-            anio,
-            trimestre,
-            numero_semana: numeroSemana,
-            semana_inicio: semanaInicio,
-            auditor_id: perfil.id,
-            estado: "borrador",
-          })
-          .select("id")
-          .single();
-
-        if (errorInsert || !creada) {
-          if (errorInsert?.code === "23505") {
-            const { data: otra } = await supabase
-              .from("auditorias_computo")
-              .select("id")
-              .eq("laboratorio_id", laboratorioId)
-              .eq("anio", anio)
-              .eq("trimestre", trimestre)
-              .eq("numero_semana", numeroSemana)
-              .maybeSingle();
-
-            if (otra) destino = irAlDetalle(otra.id);
-            else error = "Ya existe una semana con esa fecha.";
-          } else {
-            error = errorInsert?.message ?? "No se pudo crear la semana.";
-          }
-        } else {
-          revalidar(creada.id);
-          destino = irAlDetalle(creada.id);
-        }
-      }
-    }
+    destino = resultado.destino ?? "";
+    error = resultado.error ?? "";
   } catch (caught) {
     error =
       caught instanceof Error ? caught.message : "No se pudo abrir la semana.";
