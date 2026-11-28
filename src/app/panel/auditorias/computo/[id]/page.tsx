@@ -3,17 +3,16 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireModulo } from "@/lib/auth";
 import {
-  CLASE_AUDITORIA,
-  ETIQUETA_AUDITORIA,
   formatearFechaHora,
   formatearSemana,
-  type EstadoAuditoria,
+  contarProblemas,
 } from "@/lib/computo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   BuscadorComputadoras,
   ProveedorBusquedaComputadoras,
 } from "../busqueda-computadoras";
+import { BadgeAuditoria } from "../badge-auditoria";
 import { FormularioSemana } from "../formulario-semana";
 import { RevisionSoloLectura } from "./revision-solo-lectura";
 import { ReabrirSemana } from "./reabrir-semana";
@@ -23,16 +22,6 @@ export const instant = false;
 export const metadata = {
   title: "Detalle de auditoría | Gestión de Laboratorios",
 };
-
-function BadgeEstado({ estado }: { estado: EstadoAuditoria }) {
-  return (
-    <span
-      className={`inline-flex rounded-md px-2 py-1 text-[10px] font-semibold tracking-[0.08em] uppercase ring-1 ring-inset ${CLASE_AUDITORIA[estado]}`}
-    >
-      {ETIQUETA_AUDITORIA[estado]}
-    </span>
-  );
-}
 
 export default async function AuditoriaComputoDetallePage({
   params,
@@ -164,7 +153,7 @@ export default async function AuditoriaComputoDetallePage({
   const problemas =
     auditoria.estado === "completada"
       ? (auditoria.problemas ?? 0)
-      : Math.max(0, esperado - respondidas);
+      : contarProblemas(computadorasActivas, itemsActivos, respondidas);
 
   const esChecklist = perfil.rol === "checklist";
   const editable = esChecklist && auditoria.estado === "borrador";
@@ -199,7 +188,7 @@ export default async function AuditoriaComputoDetallePage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <BadgeEstado estado={auditoria.estado} />
+            <BadgeAuditoria estado={auditoria.estado} />
             {!esChecklist && (
               <span className="etiqueta-tecnica rounded-md border border-borde bg-superficie-clara px-2 py-1 text-[9px] text-tenue">
                 Solo lectura

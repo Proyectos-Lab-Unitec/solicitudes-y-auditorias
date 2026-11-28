@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { CATEGORIAS } from "@/lib/computo";
+import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { crearItem } from "./actions";
 
@@ -30,7 +31,7 @@ export function FormItem() {
           type="text"
           required
           placeholder="Ej. Monitor encendido"
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         />
       </label>
 
@@ -41,7 +42,7 @@ export function FormItem() {
         <select
           name="categoria"
           defaultValue="Hardware"
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         >
           {CATEGORIAS.map((categoria) => (
             <option key={categoria} value={categoria}>
@@ -54,7 +55,7 @@ export function FormItem() {
       <button
         type="submit"
         disabled={pendiente}
-        className="rounded-lg bg-superficie-azul px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
+        className={CLASE_BOTON_PRIMARIO}
       >
         {pendiente ? "Guardando…" : "Agregar"}
       </button>

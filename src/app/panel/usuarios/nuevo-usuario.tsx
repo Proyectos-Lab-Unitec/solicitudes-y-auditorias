@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { FiPlus, FiX } from "react-icons/fi";
+import { CLASE_INPUT } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { crearUsuario } from "./actions";
 
@@ -65,7 +66,7 @@ export function NuevoUsuarioForm() {
               name="nombre"
               type="text"
               required
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+              className={CLASE_INPUT}
             />
           </label>
 
@@ -78,7 +79,7 @@ export function NuevoUsuarioForm() {
               type="email"
               required
               placeholder="nombre@unitec.edu"
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+              className={CLASE_INPUT}
             />
           </label>
 
@@ -90,7 +91,7 @@ export function NuevoUsuarioForm() {
               name="area"
               type="text"
               placeholder="Ej. Laboratorio de cómputo"
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+              className={CLASE_INPUT}
             />
           </label>
 
@@ -101,7 +102,7 @@ export function NuevoUsuarioForm() {
             <select
               name="rol"
               defaultValue="usuario"
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+              className={CLASE_INPUT}
             >
               <option value="usuario">Usuario (Jefe de área / Instructor)</option>
               <option value="consultor">Consultor</option>
@@ -120,7 +121,7 @@ export function NuevoUsuarioForm() {
               required
               minLength={8}
               placeholder="Mínimo 8 caracteres"
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+              className={CLASE_INPUT}
             />
             <span className="mt-1 block text-xs text-tenue">
               Compártela con la persona; puede cambiarla después.

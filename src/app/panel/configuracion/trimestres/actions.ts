@@ -4,18 +4,15 @@ import { revalidatePath } from "next/cache";
 import { getPerfilActual } from "@/lib/auth";
 import {
   TRIMESTRES,
+  anioValido,
   esLunes,
   inicioTrimestre,
   type Trimestre,
 } from "@/lib/computo";
+import { leerTexto } from "@/lib/formularios";
 import { puedeConfigurarTrimestres } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EstadoAccion } from "@/lib/types";
-
-function texto(formData: FormData, campo: string) {
-  const valor = formData.get(campo);
-  return typeof valor === "string" ? valor.trim() : "";
-}
 
 async function exigirConfigurador() {
   const perfil = await getPerfilActual();
@@ -31,13 +28,6 @@ async function exigirConfigurador() {
   return perfil;
 }
 
-function anioValido(valor: string) {
-  const anio = Number.parseInt(valor, 10);
-  return Number.isInteger(anio) && anio >= 2000 && anio <= 2100
-    ? anio
-    : null;
-}
-
 function revalidarConfiguracion() {
   revalidatePath("/panel/configuracion/trimestres");
   revalidatePath("/panel/auditorias/computo");
@@ -51,9 +41,9 @@ export async function guardarTrimestre(
   const perfil = await exigirConfigurador();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
-  const anio = anioValido(texto(formData, "anio"));
-  const trimestre = texto(formData, "trimestre") as Trimestre;
-  const fechaInicio = texto(formData, "fecha_inicio");
+  const anio = anioValido(leerTexto(formData, "anio"));
+  const trimestre = leerTexto(formData, "trimestre") as Trimestre;
+  const fechaInicio = leerTexto(formData, "fecha_inicio");
 
   if (!anio) return { ok: false, error: "Selecciona un año válido." };
   if (!TRIMESTRES.includes(trimestre)) {
@@ -108,7 +98,7 @@ export async function crearAnio(
   const perfil = await exigirConfigurador();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
-  const anio = anioValido(texto(formData, "anio"));
+  const anio = anioValido(leerTexto(formData, "anio"));
   if (!anio) return { ok: false, error: "Selecciona un año válido." };
 
   try {

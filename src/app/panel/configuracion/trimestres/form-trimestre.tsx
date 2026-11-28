@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FiCalendar, FiRefreshCw } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
+import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import {
   esLunes,
   finTrimestreDesde,
@@ -116,7 +117,7 @@ export function FormTrimestre({
             onChange={(evento) => setFecha(evento.target.value)}
             required
             disabled={pendiente}
-            className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+            className={CLASE_INPUT_SM}
           />
           {!fechaValida && (
             <span className="mt-1 block text-xs text-red-600">
@@ -166,7 +167,7 @@ export function FormTrimestre({
           <button
             type="submit"
             disabled={pendiente || !fechaValida}
-            className="inline-flex items-center gap-2 rounded-lg bg-superficie-azul px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
+            className={`inline-flex items-center gap-2 ${CLASE_BOTON_PRIMARIO}`}
           >
             {auditorias > 0 ? (
               <FiRefreshCw className="size-4" />

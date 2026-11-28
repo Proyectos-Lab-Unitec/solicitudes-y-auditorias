@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiCheckCircle } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
+import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { completarSemana, guardarSemana } from "./actions";
 import { useBusquedaComputadoras } from "./busqueda-computadoras";
@@ -373,7 +374,7 @@ export function FormularioSemana({
           defaultValue={observaciones ?? ""}
           disabled={guardando}
           placeholder="Notas de la semana (opcional)"
-          className="mt-1 w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+          className={`mt-1 ${CLASE_INPUT_SM}`}
         />
       </label>
 
@@ -401,7 +402,7 @@ export function FormularioSemana({
           type="button"
           disabled={guardando}
           onClick={() => setConfirmando(true)}
-          className="rounded-lg bg-superficie-azul px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
+          className={CLASE_BOTON_PRIMARIO}
         >
           {guardando ? "Guardando…" : "Completar semana"}
         </button>

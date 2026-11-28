@@ -1,4 +1,11 @@
-import type { Rol } from "./types";
+import { ROLES, type Rol } from "./types";
+
+/** Valida un rol recibido como texto suelto (formularios, query params). */
+export function esRol(valor: unknown): valor is Rol {
+  return (
+    typeof valor === "string" && (ROLES as readonly string[]).includes(valor)
+  );
+}
 
 export type Modulo =
   | "usuarios"

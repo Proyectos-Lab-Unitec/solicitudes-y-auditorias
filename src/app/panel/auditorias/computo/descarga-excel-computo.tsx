@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { FiAlertTriangle, FiDownload } from "react-icons/fi";
 import {
+  ANIO_MAXIMO,
+  ANIO_MINIMO,
+  SEMANAS_POR_TRIMESTRE,
   TRIMESTRES,
+  anioValido,
   formatearSemana,
   inicioSemanaDesde,
   inicioTrimestre,
@@ -11,6 +15,7 @@ import {
   trimestreActual,
   type Trimestre,
 } from "@/lib/computo";
+import { CLASE_INPUT_SM } from "@/lib/estilos";
 
 type Laboratorio = {
   id: string;
@@ -27,9 +32,6 @@ type Auditoria = {
 };
 
 type Modo = "resultados" | "plantilla";
-
-const CLASE_CONTROL =
-  "w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20";
 
 export function DescargaExcelComputo({
   anio,
@@ -61,12 +63,8 @@ export function DescargaExcelComputo({
   function cambiarAnio(valor: string) {
     setAnioTexto(valor);
 
-    const nuevoAnio = Number.parseInt(valor, 10);
-    if (
-      Number.isInteger(nuevoAnio) &&
-      nuevoAnio >= 2000 &&
-      nuevoAnio <= 2100
-    ) {
+    const nuevoAnio = anioValido(valor);
+    if (nuevoAnio !== null) {
       setAnioSeleccionado(nuevoAnio);
       setSemana(semanaActualDesde(inicioDe(nuevoAnio, trimestre)));
     }
@@ -124,12 +122,12 @@ export function DescargaExcelComputo({
           <input
             type="number"
             name="anio"
-            min={2000}
-            max={2100}
+            min={ANIO_MINIMO}
+            max={ANIO_MAXIMO}
             required
             value={anioTexto}
             onChange={(evento) => cambiarAnio(evento.target.value)}
-            className={CLASE_CONTROL}
+            className={CLASE_INPUT_SM}
             aria-label="Año del reporte"
           />
         </label>
@@ -147,7 +145,7 @@ export function DescargaExcelComputo({
                 semanaActualDesde(inicioDe(anioSeleccionado, nuevoTrimestre))
               );
             }}
-            className={CLASE_CONTROL}
+            className={CLASE_INPUT_SM}
             aria-label="Trimestre del reporte"
           >
             {TRIMESTRES.map((opcion) => (
@@ -166,11 +164,13 @@ export function DescargaExcelComputo({
             name="semana"
             value={semana}
             onChange={(evento) => setSemana(Number(evento.target.value))}
-            className={CLASE_CONTROL}
+            className={CLASE_INPUT_SM}
             aria-label="Semana del reporte"
           >
-            {Array.from({ length: 10 }, (_, indice) => indice + 1).map(
-              (numero) => (
+            {Array.from(
+              { length: SEMANAS_POR_TRIMESTRE },
+              (_, indice) => indice + 1
+            ).map((numero) => (
                 <option key={numero} value={numero}>
                   Semana {numero}
                 </option>
@@ -187,7 +187,7 @@ export function DescargaExcelComputo({
             name="modo"
             value={modo}
             onChange={(evento) => setModo(evento.target.value as Modo)}
-            className={CLASE_CONTROL}
+            className={CLASE_INPUT_SM}
             aria-label="Contenido del Excel"
           >
             <option value="resultados">Resultados guardados</option>

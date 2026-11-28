@@ -4,10 +4,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { FiX } from "react-icons/fi";
+import { CLASE_INPUT } from "@/lib/estilos";
 import { actualizarUsuario } from "./actions";
-
-const CLASE_INPUT =
-  "w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60";
 
 export function EditarUsuarioModal({
   id,

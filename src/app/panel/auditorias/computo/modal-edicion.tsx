@@ -5,9 +5,6 @@ import { createPortal } from "react-dom";
 import type { FormEvent, ReactNode } from "react";
 import { FiX } from "react-icons/fi";
 
-export const CLASE_INPUT =
-  "w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60";
-
 export function ModalEdicion({
   titulo,
   etiqueta,

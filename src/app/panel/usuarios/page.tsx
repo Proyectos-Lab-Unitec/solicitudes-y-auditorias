@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
-import { ETIQUETA_ROL } from "@/lib/roles";
+import { ETIQUETA_ROL, esRol } from "@/lib/roles";
+import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Perfil, Rol } from "@/lib/types";
 import { NuevoUsuarioForm } from "./nuevo-usuario";
@@ -79,13 +80,7 @@ export default async function UsuariosPage({
   const params = await searchParams;
 
   const busqueda = (params.q ?? "").trim();
-  const rolFiltro: Rol | "" =
-    params.rol === "admin" ||
-    params.rol === "usuario" ||
-    params.rol === "consultor" ||
-    params.rol === "checklist"
-      ? params.rol
-      : "";
+  const rolFiltro: Rol | "" = esRol(params.rol) ? params.rol : "";
 
   let todos: UsuarioAdmin[] = [];
   let errorCarga = "";
@@ -185,12 +180,12 @@ export default async function UsuariosPage({
           name="q"
           defaultValue={busqueda}
           placeholder="Buscar por nombre o correo"
-          className="w-full flex-1 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={`w-full flex-1 ${CLASE_INPUT_SM}`}
         />
         <select
           name="rol"
           defaultValue={rolFiltro}
-          className="rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         >
           <option value="">Todos los roles</option>
           <option value="admin">Administrador</option>
@@ -200,7 +195,7 @@ export default async function UsuariosPage({
         </select>
         <button
           type="submit"
-          className="rounded-lg bg-superficie-azul px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-acento"
+          className={CLASE_BOTON_PRIMARIO}
         >
           Buscar
         </button>

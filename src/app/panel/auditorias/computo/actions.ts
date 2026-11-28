@@ -6,20 +6,19 @@ import { getPerfilActual } from "@/lib/auth";
 import {
   CATEGORIAS,
   ESTADOS_RESPUESTA,
+  MAX_COMPUTADORAS,
   TRIMESTRES,
+  anioValido,
   inicioTrimestre,
+  semanaValida,
   sumarDias,
   type Categoria,
   type EstadoRespuesta,
   type Trimestre,
 } from "@/lib/computo";
+import { leerTexto } from "@/lib/formularios";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EstadoAccion } from "@/lib/types";
-
-function texto(formData: FormData, campo: string) {
-  const valor = formData.get(campo);
-  return typeof valor === "string" ? valor.trim() : "";
-}
 
 async function exigirChecklist() {
   const perfil = await getPerfilActual();
@@ -46,13 +45,13 @@ export async function crearLaboratorio(
   const perfil = await exigirChecklist();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
-  const codigo = texto(formData, "codigo");
-  const nombre = texto(formData, "nombre");
-  const ubicacion = texto(formData, "ubicacion");
-  const cantidadTexto = texto(formData, "cantidad");
+  const codigo = leerTexto(formData, "codigo");
+  const nombre = leerTexto(formData, "nombre");
+  const ubicacion = leerTexto(formData, "ubicacion");
+  const cantidadTexto = leerTexto(formData, "cantidad");
   const cantidad = Number.parseInt(cantidadTexto || "0", 10);
   const prefijo =
-    (texto(formData, "prefijo") || "PC")
+    (leerTexto(formData, "prefijo") || "PC")
       .toUpperCase()
       .replace(/[^A-Z0-9-]/g, "")
       .slice(0, 6) || "PC";
@@ -61,10 +60,14 @@ export async function crearLaboratorio(
   if (nombre.length < 3) {
     return { ok: false, error: "Escribe el nombre del laboratorio." };
   }
-  if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 200) {
+  if (
+    !Number.isInteger(cantidad) ||
+    cantidad < 1 ||
+    cantidad > MAX_COMPUTADORAS
+  ) {
     return {
       ok: false,
-      error: "Indica un número de computadoras entre 1 y 200.",
+      error: `Indica un número de computadoras entre 1 y ${MAX_COMPUTADORAS}.`,
     };
   }
 
@@ -165,10 +168,10 @@ export async function crearComputadora(
   const perfil = await exigirChecklist();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
-  const laboratorioId = texto(formData, "laboratorio_id");
-  const codigo = texto(formData, "codigo");
-  const nombre = texto(formData, "nombre");
-  const ordenTexto = texto(formData, "orden");
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
+  const codigo = leerTexto(formData, "codigo");
+  const nombre = leerTexto(formData, "nombre");
+  const ordenTexto = leerTexto(formData, "orden");
   const orden = Number.parseInt(ordenTexto || "0", 10);
 
   if (!laboratorioId) {
@@ -261,8 +264,8 @@ export async function crearItem(
   const perfil = await exigirChecklist();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
-  const nombre = texto(formData, "nombre");
-  const categoria = texto(formData, "categoria") as Categoria;
+  const nombre = leerTexto(formData, "nombre");
+  const categoria = leerTexto(formData, "categoria") as Categoria;
 
   if (nombre.length < 2) {
     return { ok: false, error: "Escribe el nombre del ítem." };
@@ -711,16 +714,16 @@ export async function moverItem(
 export async function abrirSemana(formData: FormData) {
   const perfil = await exigirChecklist();
 
-  const laboratorioId = texto(formData, "laboratorio_id");
-  const trimestre = texto(formData, "trimestre") as Trimestre;
-  const numeroSemana = Number.parseInt(texto(formData, "numero_semana"), 10);
-  const anio = Number.parseInt(texto(formData, "anio"), 10);
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
+  const trimestre = leerTexto(formData, "trimestre") as Trimestre;
+  const numeroSemana = Number.parseInt(leerTexto(formData, "numero_semana"), 10);
+  const anio = anioValido(leerTexto(formData, "anio"));
 
   const volver = (mensaje?: string) => {
     const params = new URLSearchParams({ vista: "auditorias" });
     if (laboratorioId) params.set("lab", laboratorioId);
     if (TRIMESTRES.includes(trimestre)) params.set("trimestre", trimestre);
-    if (Number.isInteger(anio)) params.set("anio", String(anio));
+    if (anio !== null) params.set("anio", String(anio));
     if (mensaje) params.set("error", mensaje);
     return `/panel/auditorias/computo?${params.toString()}`;
   };
@@ -732,12 +735,8 @@ export async function abrirSemana(formData: FormData) {
   if (
     !laboratorioId ||
     !TRIMESTRES.includes(trimestre) ||
-    !Number.isInteger(numeroSemana) ||
-    numeroSemana < 1 ||
-    numeroSemana > 10 ||
-    !Number.isInteger(anio) ||
-    anio < 2000 ||
-    anio > 2100
+    !semanaValida(numeroSemana) ||
+    anio === null
   ) {
     redirect(volver("Selecciona un laboratorio, un trimestre y una semana."));
   }

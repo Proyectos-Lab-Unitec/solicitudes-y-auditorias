@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { FiCalendar } from "react-icons/fi";
+import { CLASE_BOTON_PRIMARIO } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { crearAnio } from "./actions";
 
@@ -22,7 +23,7 @@ export function CrearAnio({ anio }: { anio: number }) {
       <button
         type="submit"
         disabled={pendiente}
-        className="inline-flex items-center gap-2 rounded-lg bg-superficie-azul px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
+        className={`inline-flex items-center gap-2 ${CLASE_BOTON_PRIMARIO}`}
       >
         <FiCalendar className="size-4" />
         {pendiente ? "Creando…" : `Crear Q1–Q4 de ${anio}`}

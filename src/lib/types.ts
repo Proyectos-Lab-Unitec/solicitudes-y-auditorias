@@ -1,4 +1,6 @@
-export type Rol = "admin" | "usuario" | "consultor" | "checklist";
+export const ROLES = ["admin", "usuario", "consultor", "checklist"] as const;
+
+export type Rol = (typeof ROLES)[number];
 
 export type Perfil = {
   id: string;

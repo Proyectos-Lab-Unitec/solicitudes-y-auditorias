@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { createClient, supabaseConfigurado } from "@/lib/supabase/client";
+import { CLASE_INPUT } from "@/lib/estilos";
 import {
   DOMINIO_INSTITUCIONAL,
   esCorreoInstitucional,
@@ -149,7 +150,7 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Nombre y apellidos"
             disabled={cargando}
-            className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+            className={CLASE_INPUT}
           />
         </label>
 
@@ -165,7 +166,7 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
             onChange={(e) => setCorreo(e.target.value)}
             placeholder={`nombre@${DOMINIO_INSTITUCIONAL}`}
             disabled={cargando}
-            className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+            className={CLASE_INPUT}
           />
         </label>
 
@@ -182,7 +183,7 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Mínimo 8 caracteres"
               disabled={cargando}
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 pr-20 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+              className={`${CLASE_INPUT} pr-20`}
             />
             <button
               type="button"
@@ -206,7 +207,7 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
             onChange={(e) => setConfirmar(e.target.value)}
             placeholder="Repite la contraseña"
             disabled={cargando}
-            className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+            className={CLASE_INPUT}
           />
         </label>
 

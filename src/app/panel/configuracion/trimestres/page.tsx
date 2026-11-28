@@ -1,8 +1,11 @@
 import { connection } from "next/server";
 import { requireModulo } from "@/lib/auth";
 import {
+  ANIO_MAXIMO,
+  ANIO_MINIMO,
   TRIMESTRES,
   anioActual,
+  anioValido,
   formatearFechaHora,
   inicioTrimestre,
   type Trimestre,
@@ -34,13 +37,7 @@ export default async function ConfiguracionTrimestresPage({
 
   const params = await searchParams;
   const actual = anioActual();
-  const anioSolicitado = Number.parseInt(params.anio ?? "", 10);
-  const anio =
-    Number.isInteger(anioSolicitado) &&
-    anioSolicitado >= 2000 &&
-    anioSolicitado <= 2100
-      ? anioSolicitado
-      : actual;
+  const anio = anioValido(params.anio ?? "") ?? actual;
 
   const supabase = createAdminClient();
 
@@ -136,8 +133,8 @@ export default async function ConfiguracionTrimestresPage({
             <input
               type="number"
               name="anio"
-              min={2000}
-              max={2100}
+              min={ANIO_MINIMO}
+              max={ANIO_MAXIMO}
               defaultValue={anio}
               aria-label="Año a configurar"
               className="w-28 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-semibold text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"

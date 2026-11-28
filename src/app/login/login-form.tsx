@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CLASE_INPUT } from "@/lib/estilos";
 import { puedeVerRuta } from "@/lib/rutas";
 import { createClient, supabaseConfigurado } from "@/lib/supabase/client";
 import { conTimeout } from "@/lib/tiempo";
@@ -142,7 +143,7 @@ export function LoginForm({
             onChange={(e) => setCorreo(e.target.value)}
             placeholder="nombre@unitec.edu"
             disabled={cargando}
-            className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+            className={CLASE_INPUT}
           />
         </label>
 
@@ -159,7 +160,7 @@ export function LoginForm({
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Tu contraseña"
               disabled={cargando}
-              className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 pr-20 text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20 disabled:opacity-60"
+              className={`${CLASE_INPUT} pr-20`}
             />
             <button
               type="button"

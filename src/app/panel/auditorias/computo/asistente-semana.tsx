@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  ANIO_MAXIMO,
+  ANIO_MINIMO,
   CLASE_AUDITORIA,
   ETIQUETA_AUDITORIA,
   TRIMESTRES,
@@ -163,8 +165,8 @@ export function AsistenteSemana({
             <input
               type="number"
               name="anio"
-              min={2000}
-              max={2100}
+              min={ANIO_MINIMO}
+              max={ANIO_MAXIMO}
               defaultValue={anio}
               aria-label="Año de la revisión"
               className="w-28 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-semibold text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"

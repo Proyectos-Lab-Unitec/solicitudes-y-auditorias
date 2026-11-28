@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { actualizarComputadora } from "./actions";
-import { CLASE_INPUT, ModalEdicion } from "./modal-edicion";
+import { CLASE_INPUT } from "@/lib/estilos";
+import { ModalEdicion } from "./modal-edicion";
 
 export function EditarComputadora({
   computadora,

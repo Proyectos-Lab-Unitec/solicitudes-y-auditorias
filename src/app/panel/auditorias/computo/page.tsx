@@ -3,10 +3,11 @@ import { connection } from "next/server";
 import { requireModulo } from "@/lib/auth";
 import {
   CATEGORIAS,
-  CLASE_AUDITORIA,
-  ETIQUETA_AUDITORIA,
+  SEMANAS_POR_TRIMESTRE,
   TRIMESTRES,
   anioActual,
+  anioValido,
+  contarProblemas,
   formatearSemana,
   inicioTrimestre,
   sumarDias,
@@ -18,6 +19,7 @@ import { puedeConfigurarTrimestres } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AsistenteSemana } from "./asistente-semana";
 import { BadgeActivo } from "./badge-activo";
+import { BadgeAuditoria } from "./badge-auditoria";
 import { BotonEliminar } from "./boton-eliminar";
 import { BotonEstado } from "./boton-estado";
 import { DescargaExcelComputo } from "./descarga-excel-computo";
@@ -33,16 +35,6 @@ export const metadata = {
 };
 
 type Vista = "auditorias" | "laboratorios" | "items";
-
-function BadgeEstadoAuditoria({ estado }: { estado: EstadoAuditoria }) {
-  return (
-    <span
-      className={`inline-flex rounded-md px-2 py-1 text-[10px] font-semibold tracking-[0.08em] uppercase ring-1 ring-inset ${CLASE_AUDITORIA[estado]}`}
-    >
-      {ETIQUETA_AUDITORIA[estado]}
-    </span>
-  );
-}
 
 function BarraAvance({
   respondidas,
@@ -101,11 +93,7 @@ export default async function AuditoriasComputoPage({
 
   const esChecklist = perfil.rol === "checklist";
   const puedeConfigurar = puedeConfigurarTrimestres(perfil.rol);
-  const anioParam = Number.parseInt(params.anio ?? "", 10);
-  const anio =
-    Number.isInteger(anioParam) && anioParam >= 2000 && anioParam <= 2100
-      ? anioParam
-      : anioActual();
+  const anio = anioValido(params.anio ?? "") ?? anioActual();
 
   const supabase = createAdminClient();
 
@@ -297,7 +285,7 @@ export default async function AuditoriasComputoPage({
       problemas:
         auditoria.estado === "completada"
           ? (auditoria.problemas ?? 0)
-          : Math.max(0, total - respondidas),
+          : contarProblemas(computadorasActivas, itemsActivos, respondidas),
     };
   });
 
@@ -334,24 +322,27 @@ export default async function AuditoriasComputoPage({
       configDelAnio.get(trimestreWizard)?.fecha_inicio ??
       inicioTrimestre(trimestreWizard, anio);
 
-    semanasWizard = Array.from({ length: 10 }, (_, indice) => {
-      const numero = indice + 1;
-      const auditoria = propias.find(
-        (semana) => semana.anio === anio && semana.numero_semana === numero
-      );
-      const resumen = auditoria ? resumenPorId.get(auditoria.id) : undefined;
+    semanasWizard = Array.from(
+      { length: SEMANAS_POR_TRIMESTRE },
+      (_, indice) => {
+        const numero = indice + 1;
+        const auditoria = propias.find(
+          (semana) => semana.anio === anio && semana.numero_semana === numero
+        );
+        const resumen = auditoria ? resumenPorId.get(auditoria.id) : undefined;
 
-      return {
-        numero,
-        inicio: sumarDias(inicio, indice * 7),
-        auditoria: resumen
-          ? {
-              id: resumen.id,
-              estado: resumen.estado,
-            }
-          : null,
-      };
-    });
+        return {
+          numero,
+          inicio: sumarDias(inicio, indice * 7),
+          auditoria: resumen
+            ? {
+                id: resumen.id,
+                estado: resumen.estado,
+              }
+            : null,
+        };
+      }
+    );
   }
 
   const computadorasActivasWizard = labWizard
@@ -481,7 +472,7 @@ export default async function AuditoriasComputoPage({
                         {formatearSemana(auditoria.semana_inicio)}
                       </p>
                     </div>
-                    <BadgeEstadoAuditoria estado={auditoria.estado} />
+                    <BadgeAuditoria estado={auditoria.estado} />
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <BarraAvance
@@ -544,7 +535,7 @@ export default async function AuditoriasComputoPage({
                           </p>
                         </td>
                         <td className="px-4 py-3">
-                          <BadgeEstadoAuditoria estado={auditoria.estado} />
+                          <BadgeAuditoria estado={auditoria.estado} />
                         </td>
                         <td className="px-4 py-3 text-tenue">
                           {auditoria.auditor_id

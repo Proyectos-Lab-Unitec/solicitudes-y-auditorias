@@ -1,8 +1,12 @@
 import { connection } from "next/server";
 import { getPerfilActual } from "@/lib/auth";
 import {
+  ANIO_MAXIMO,
+  ANIO_MINIMO,
+  SEMANAS_POR_TRIMESTRE,
   TRIMESTRES,
   inicioSemanaDesde,
+  semanaValida,
   type Trimestre,
 } from "@/lib/computo";
 import {
@@ -40,7 +44,7 @@ export async function GET(request: Request) {
   const semana = Number(url.searchParams.get("semana"));
   const modoParam = url.searchParams.get("modo") ?? "resultados";
 
-  if (!Number.isInteger(anio) || anio < 2000 || anio > 2100) {
+  if (!Number.isInteger(anio) || anio < ANIO_MINIMO || anio > ANIO_MAXIMO) {
     return error("El año no es válido.", 400);
   }
 
@@ -48,8 +52,8 @@ export async function GET(request: Request) {
     return error("El trimestre no es válido.", 400);
   }
 
-  if (!Number.isInteger(semana) || semana < 1 || semana > 10) {
-    return error("La semana debe estar entre 1 y 10.", 400);
+  if (!semanaValida(semana)) {
+    return error(`La semana debe estar entre 1 y ${SEMANAS_POR_TRIMESTRE}.`, 400);
   }
 
   if (modoParam !== "plantilla" && modoParam !== "resultados") {

@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { MAX_COMPUTADORAS } from "@/lib/computo";
+import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { crearLaboratorio } from "./actions";
 
@@ -32,7 +34,7 @@ export function FormLaboratorio() {
           type="text"
           required
           placeholder="COMP-01"
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         />
       </label>
 
@@ -45,7 +47,7 @@ export function FormLaboratorio() {
           type="text"
           required
           placeholder="Laboratorio de cómputo 1"
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         />
       </label>
 
@@ -57,7 +59,7 @@ export function FormLaboratorio() {
           name="ubicacion"
           type="text"
           placeholder="Edificio, piso, aula"
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         />
       </label>
 
@@ -70,9 +72,9 @@ export function FormLaboratorio() {
           type="number"
           required
           min={1}
-          max={200}
+          max={MAX_COMPUTADORAS}
           defaultValue={1}
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         />
       </label>
 
@@ -85,14 +87,14 @@ export function FormLaboratorio() {
           type="text"
           maxLength={6}
           defaultValue="PC"
-          className="w-full rounded-lg border border-borde bg-white px-3 py-2.5 text-sm text-texto outline-none transition focus:border-superficie-azul focus:ring-2 focus:ring-superficie-azul/20"
+          className={CLASE_INPUT_SM}
         />
       </label>
 
       <button
         type="submit"
         disabled={pendiente}
-        className="rounded-lg bg-superficie-azul px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60 lg:self-end"
+        className={`${CLASE_BOTON_PRIMARIO} lg:self-end`}
       >
         {pendiente ? "Creando…" : "Crear laboratorio"}
       </button>

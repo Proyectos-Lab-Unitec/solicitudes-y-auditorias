@@ -8,6 +8,13 @@ export type Trimestre = (typeof TRIMESTRES)[number];
 
 export const SEMANAS_POR_TRIMESTRE = 10;
 
+/** Rango de años que acepta el sistema en trimestres y auditorías. */
+export const ANIO_MINIMO = 2000;
+export const ANIO_MAXIMO = 2100;
+
+/** Tope de computadoras que se pueden generar al crear un laboratorio. */
+export const MAX_COMPUTADORAS = 200;
+
 export type ConfigTrimestre = {
   anio: number;
   trimestre: Trimestre;
@@ -169,7 +176,10 @@ export function semanaActual(trimestre: Trimestre, anio: number) {
   const inicio = aFechaUTC(inicioTrimestre(trimestre, anio));
   const hoy = aFechaUTC(fechaHoy());
   const dias = Math.round((hoy.getTime() - inicio.getTime()) / 86_400_000);
-  return Math.min(10, Math.max(1, Math.floor(dias / 7) + 1));
+  return Math.min(
+    SEMANAS_POR_TRIMESTRE,
+    Math.max(1, Math.floor(dias / 7) + 1)
+  );
 }
 
 /** Lunes canónico de una semana del trimestre. */
@@ -202,4 +212,33 @@ export function finTrimestreDesde(fechaInicio: string) {
 export function esLunes(fecha: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return false;
   return aFechaUTC(fecha).getUTCDay() === 1;
+}
+
+/** Año dentro del rango permitido, o null si el texto no lo es. */
+export function anioValido(valor: string) {
+  const anio = Number.parseInt(valor, 10);
+  return Number.isInteger(anio) && anio >= ANIO_MINIMO && anio <= ANIO_MAXIMO
+    ? anio
+    : null;
+}
+
+/** Semana 1–10 del trimestre. */
+export function semanaValida(numero: number) {
+  return (
+    Number.isInteger(numero) &&
+    numero >= 1 &&
+    numero <= SEMANAS_POR_TRIMESTRE
+  );
+}
+
+/**
+ * Problemas de una semana: combinaciones computadora/ítem activas que no
+ * quedaron marcadas como OK.
+ */
+export function contarProblemas(
+  computadorasActivas: number,
+  itemsActivos: number,
+  marcadosOk: number
+) {
+  return Math.max(0, computadorasActivas * itemsActivos - marcadosOk);
 }

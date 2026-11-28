@@ -3,15 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { esCorreoInstitucional } from "@/lib/constantes";
 import { getPerfilActual } from "@/lib/auth";
+import { leerTexto } from "@/lib/formularios";
+import { esRol } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { EstadoAccion, Rol } from "@/lib/types";
-
-const ROLES: Rol[] = ["admin", "usuario", "consultor", "checklist"];
-
-function texto(formData: FormData, campo: string) {
-  const valor = formData.get(campo);
-  return typeof valor === "string" ? valor.trim() : "";
-}
+import type { EstadoAccion } from "@/lib/types";
 
 async function exigirAdmin() {
   const perfil = await getPerfilActual();
@@ -57,11 +52,11 @@ export async function crearUsuario(
   const admin = await exigirAdmin();
   if (!admin) return { ok: false, error: "No autorizado." };
 
-  const nombre = texto(formData, "nombre");
-  const correo = texto(formData, "correo").toLowerCase();
-  const area = texto(formData, "area");
-  const rol = texto(formData, "rol") as Rol;
-  const password = texto(formData, "password");
+  const nombre = leerTexto(formData, "nombre");
+  const correo = leerTexto(formData, "correo").toLowerCase();
+  const area = leerTexto(formData, "area");
+  const rol = leerTexto(formData, "rol");
+  const password = leerTexto(formData, "password");
 
   if (nombre.length < 3) {
     return { ok: false, error: "Escribe el nombre completo." };
@@ -71,7 +66,7 @@ export async function crearUsuario(
     return { ok: false, error: "Usa un correo institucional válido." };
   }
 
-  if (!ROLES.includes(rol)) {
+  if (!esRol(rol)) {
     return { ok: false, error: "Selecciona un rol válido." };
   }
 
@@ -136,7 +131,7 @@ export async function cambiarRol(
   const admin = await exigirAdmin();
   if (!admin) return { ok: false, error: "No autorizado." };
 
-  if (!ROLES.includes(rol as Rol)) {
+  if (!esRol(rol)) {
     return { ok: false, error: "Rol inválido." };
   }
 
