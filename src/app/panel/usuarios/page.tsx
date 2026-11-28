@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { ETIQUETA_ROL, esRol } from "@/lib/roles";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
+import { iniciales } from "@/lib/nombre";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Perfil, Rol } from "@/lib/types";
 import { NuevoUsuarioForm } from "./nuevo-usuario";
@@ -49,7 +50,7 @@ function BadgeEstado({ activo }: { activo: boolean }) {
   );
 }
 
-function formatearFecha(valor: string | null) {
+function formatearFechaCreacion(valor: string | null) {
   if (!valor) return "—";
 
   return new Intl.DateTimeFormat("es-SV", {
@@ -57,17 +58,6 @@ function formatearFecha(valor: string | null) {
     month: "short",
     year: "numeric",
   }).format(new Date(valor));
-}
-
-function iniciales(nombre: string) {
-  return (
-    nombre
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((parte) => parte[0]?.toUpperCase())
-      .join("") || "U"
-  );
 }
 
 export default async function UsuariosPage({
@@ -250,7 +240,7 @@ export default async function UsuariosPage({
                     <BadgeEstado activo={usuario.activo} />
                   </td>
                   <td className="px-4 py-3 etiqueta-tecnica text-[9px] text-tenue">
-                    {formatearFecha(usuario.creado_en)}
+                    {formatearFechaCreacion(usuario.creado_en)}
                   </td>
                   <td className="px-4 py-3">
                     <UsuarioAcciones

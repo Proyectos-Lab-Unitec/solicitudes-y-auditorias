@@ -11,6 +11,7 @@ export function ModalEdicion({
   descripcion,
   guardando,
   error,
+  idTitulo,
   onClose,
   onGuardar,
   children,
@@ -20,6 +21,8 @@ export function ModalEdicion({
   descripcion: string;
   guardando: boolean;
   error: string;
+  /** Id del `<h2>` para que el diálogo se anuncie con `aria-labelledby`. */
+  idTitulo?: string;
   onClose: () => void;
   onGuardar: (event: FormEvent<HTMLFormElement>) => void;
   children: ReactNode;
@@ -46,7 +49,8 @@ export function ModalEdicion({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={titulo}
+        aria-labelledby={idTitulo}
+        aria-label={idTitulo ? undefined : titulo}
         className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl bg-tarjeta p-6 shadow-2xl ring-1 ring-borde"
       >
         <div className="flex items-start justify-between gap-3">
@@ -54,7 +58,9 @@ export function ModalEdicion({
             <p className="etiqueta-tecnica text-[9px] text-acento">
               {etiqueta}
             </p>
-            <h2 className="mt-1 text-lg font-semibold text-texto">{titulo}</h2>
+            <h2 id={idTitulo} className="mt-1 text-lg font-semibold text-texto">
+              {titulo}
+            </h2>
             <p className="mt-1 text-sm text-tenue">{descripcion}</p>
           </div>
 

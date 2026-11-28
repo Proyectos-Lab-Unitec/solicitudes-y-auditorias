@@ -20,6 +20,7 @@ import {
   FiX,
 } from "react-icons/fi";
 import type { IconType } from "react-icons";
+import { iniciales } from "@/lib/nombre";
 import { ETIQUETA_ROL, puedeVerModulo, type Modulo } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/client";
 import { conTimeout } from "@/lib/tiempo";
@@ -121,13 +122,7 @@ export function PanelShell({
       (item) => item.href !== "/panel" && pathname.startsWith(item.href)
     )?.label ?? "Panel";
 
-  const iniciales =
-    perfil.nombre
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((parte) => parte[0]?.toUpperCase())
-      .join("") || "U";
+  const inicialesUsuario = iniciales(perfil.nombre);
 
   async function salir() {
     if (saliendo) return;
@@ -236,7 +231,7 @@ export function PanelShell({
         <div className="border-t border-white/10 p-3">
           <div className="mb-2 flex items-center gap-3 rounded-lg bg-white/5 p-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-[11px] font-semibold text-white ring-1 ring-white/15">
-              {iniciales}
+              {inicialesUsuario}
             </span>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{perfil.nombre}</p>

@@ -38,6 +38,25 @@ function revalidar(auditoriaId?: string) {
   }
 }
 
+type SiguienteOrden = { ok: true; orden: number } | { ok: false; error: string };
+
+/** Siguiente posición libre dentro de una categoría del checklist. */
+async function siguienteOrden(
+  supabase: ReturnType<typeof createAdminClient>,
+  categoria: Categoria
+): Promise<SiguienteOrden> {
+  const { data, error } = await supabase
+    .from("checklist_items")
+    .select("orden")
+    .eq("categoria", categoria)
+    .order("orden", { ascending: false })
+    .limit(1);
+
+  if (error) return { ok: false, error: error.message };
+
+  return { ok: true, orden: (data?.[0]?.orden ?? 0) + 1 };
+}
+
 export async function crearLaboratorio(
   _estado: EstadoAccion,
   formData: FormData
@@ -280,20 +299,13 @@ export async function crearItem(
 
     // El orden ya no se escribe a mano: el ítem nuevo entra al final de su
     // bloque y se reordena con las flechas del listado.
-    const { data: ultimo, error: errorOrden } = await supabase
-      .from("checklist_items")
-      .select("orden")
-      .eq("categoria", categoria)
-      .order("orden", { ascending: false })
-      .limit(1);
+    const siguiente = await siguienteOrden(supabase, categoria);
+    if (!siguiente.ok) return { ok: false, error: siguiente.error };
 
-    if (errorOrden) return { ok: false, error: errorOrden.message };
-
-    const orden = (ultimo?.[0]?.orden ?? 0) + 1;
     const { error } = await supabase.from("checklist_items").insert({
       nombre,
       categoria,
-      orden,
+      orden: siguiente.orden,
       creado_por: perfil.id,
     });
 
@@ -603,15 +615,10 @@ export async function actualizarItem(
     // Si cambia de bloque, va al final de la nueva categoría para no chocar
     // con el orden que traía de la anterior.
     if (anterior.categoria !== categoria) {
-      const { data: ultimo, error: errorOrden } = await supabase
-        .from("checklist_items")
-        .select("orden")
-        .eq("categoria", categoria)
-        .order("orden", { ascending: false })
-        .limit(1);
+      const siguiente = await siguienteOrden(supabase, categoria);
+      if (!siguiente.ok) return { ok: false, error: siguiente.error };
 
-      if (errorOrden) return { ok: false, error: errorOrden.message };
-      cambios.orden = (ultimo?.[0]?.orden ?? 0) + 1;
+      cambios.orden = siguiente.orden;
     }
 
     const { data: actualizado, error } = await supabase

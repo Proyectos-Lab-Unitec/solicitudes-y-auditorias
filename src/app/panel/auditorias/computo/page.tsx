@@ -16,6 +16,7 @@ import {
   type Trimestre,
 } from "@/lib/computo";
 import { puedeConfigurarTrimestres } from "@/lib/roles";
+import { primerError } from "@/lib/supabase/errores";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AsistenteSemana } from "./asistente-semana";
 import { BadgeActivo } from "./badge-activo";
@@ -137,15 +138,15 @@ export default async function AuditoriasComputoPage({
       .order("trimestre"),
   ]);
 
-  const errorCarga =
-    labsRes.error?.message ??
-    compsRes.error?.message ??
-    itemsRes.error?.message ??
-    auditoriasRes.error?.message ??
-    perfilesRes.error?.message ??
-    respuestasRes.error?.message ??
-    configRes.error?.message ??
-    "";
+  const errorCarga = primerError([
+    labsRes.error,
+    compsRes.error,
+    itemsRes.error,
+    auditoriasRes.error,
+    perfilesRes.error,
+    respuestasRes.error,
+    configRes.error,
+  ]);
 
   const labs = (labsRes.data ?? []) as Array<{
     id: string;

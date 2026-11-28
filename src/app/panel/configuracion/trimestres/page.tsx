@@ -11,6 +11,7 @@ import {
   type Trimestre,
 } from "@/lib/computo";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { primerError } from "@/lib/supabase/errores";
 import { CrearAnio } from "./crear-anio";
 import { FormTrimestre } from "./form-trimestre";
 
@@ -53,11 +54,11 @@ export default async function ConfiguracionTrimestresPage({
     supabase.from("perfiles").select("id, nombre"),
   ]);
 
-  const errorCarga =
-    configRes.error?.message ??
-    auditoriasRes.error?.message ??
-    perfilesRes.error?.message ??
-    "";
+  const errorCarga = primerError([
+    configRes.error,
+    auditoriasRes.error,
+    perfilesRes.error,
+  ]);
 
   const configs = (configRes.data ?? []) as Array<
     ConfigFila & { actualizado_por: string | null }
