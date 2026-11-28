@@ -3,21 +3,24 @@ import { connection } from "next/server";
 import { requireModulo } from "@/lib/auth";
 import {
   CATEGORIAS,
-  SEMANAS_POR_TRIMESTRE,
   TRIMESTRES,
   anioActual,
   anioValido,
-  contarProblemas,
   formatearSemana,
-  inicioTrimestre,
-  sumarDias,
   type ConfigTrimestre,
-  type EstadoAuditoria,
   type Trimestre,
 } from "@/lib/computo";
 import { puedeConfigurarTrimestres } from "@/lib/roles";
 import { primerError } from "@/lib/supabase/errores";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type {
+  AuditoriaFila,
+  ComputadoraFila,
+  ItemFila,
+  LaboratorioFila,
+  PerfilFila,
+  RespuestaFila,
+} from "@/lib/tipos-computo";
 import { AsistenteSemana } from "./asistente-semana";
 import { BadgeActivo } from "./badge-activo";
 import { BadgeAuditoria } from "./badge-auditoria";
@@ -28,6 +31,14 @@ import { EditarItem } from "./editar-item";
 import { FormItem } from "./form-item";
 import { FormLaboratorio } from "./form-laboratorio";
 import { ReordenarItem } from "./reordenar-item";
+import {
+  agruparConfigPorAnio,
+  configuracionParaExcel,
+  configuracionWizard,
+  construirSemanasWizard,
+  progresoPorAuditoria,
+  resumirAuditorias,
+} from "./derivar";
 
 export const instant = false;
 
@@ -148,88 +159,18 @@ export default async function AuditoriasComputoPage({
     configRes.error,
   ]);
 
-  const labs = (labsRes.data ?? []) as Array<{
-    id: string;
-    codigo: string;
-    nombre: string;
-    ubicacion: string | null;
-    activo: boolean;
-  }>;
-  const computadoras = (compsRes.data ?? []) as Array<{
-    id: string;
-    laboratorio_id: string;
-    codigo: string;
-    nombre: string | null;
-    orden: number;
-    activo: boolean;
-  }>;
-  const items = (itemsRes.data ?? []) as Array<{
-    id: string;
-    nombre: string;
-    categoria: string;
-    orden: number;
-    activo: boolean;
-  }>;
-  const auditorias = (auditoriasRes.data ?? []) as Array<{
-    id: string;
-    laboratorio_id: string;
-    anio: number;
-    semana_inicio: string;
-    trimestre: string;
-    numero_semana: number;
-    estado: EstadoAuditoria;
-    auditor_id: string | null;
-    observaciones: string | null;
-    completado_en: string | null;
-    problemas: number;
-  }>;
-  const perfiles = (perfilesRes.data ?? []) as Array<{
-    id: string;
-    nombre: string;
-  }>;
-  const respuestas = (respuestasRes.data ?? []) as Array<{
-    auditoria_id: string;
-    computadora_id: string;
-    item_id: string;
-    estado: string;
-  }>;
+  const labs = (labsRes.data ?? []) as LaboratorioFila[];
+  const computadoras = (compsRes.data ?? []) as ComputadoraFila[];
+  const items = (itemsRes.data ?? []) as ItemFila[];
+  const auditorias = (auditoriasRes.data ?? []) as AuditoriaFila[];
+  const perfiles = (perfilesRes.data ?? []) as PerfilFila[];
+  const respuestas = (respuestasRes.data ?? []) as RespuestaFila[];
   const configuraciones = (configRes.data ?? []) as ConfigTrimestre[];
 
-  const configPorAnio = new Map<
-    number,
-    Map<Trimestre, ConfigTrimestre>
-  >();
-
-  for (const config of configuraciones) {
-    const delAnio = configPorAnio.get(config.anio) ?? new Map();
-    delAnio.set(config.trimestre, config);
-    configPorAnio.set(config.anio, delAnio);
-  }
-
+  const configPorAnio = agruparConfigPorAnio(configuraciones);
   const configDelAnio = configPorAnio.get(anio) ?? new Map();
-
-  const configuracionWizard = TRIMESTRES.reduce<
-    Record<string, { fecha_inicio: string; configurado: boolean }>
-  >((acumulado, trimestre) => {
-    const config = configDelAnio.get(trimestre);
-    acumulado[trimestre] = config
-      ? {
-          fecha_inicio: config.fecha_inicio,
-          configurado: true,
-        }
-      : {
-          fecha_inicio: inicioTrimestre(trimestre, anio),
-          configurado: false,
-        };
-    return acumulado;
-  }, {});
-
-  const configuracionExcel: Record<string, Record<string, string>> = {};
-  for (const config of configuraciones) {
-    const delAnio = configuracionExcel[String(config.anio)] ?? {};
-    delAnio[config.trimestre] = config.fecha_inicio;
-    configuracionExcel[String(config.anio)] = delAnio;
-  }
+  const configuracionAsistente = configuracionWizard(configDelAnio, anio);
+  const configuracionExcel = configuracionParaExcel(configuraciones);
 
   const labsPorId = new Map(labs.map((lab) => [lab.id, lab]));
   const perfilesPorId = new Map(perfiles.map((p) => [p.id, p.nombre]));
@@ -260,34 +201,14 @@ export default async function AuditoriasComputoPage({
       .sort((a, b) => a.orden - b.orden || a.nombre.localeCompare(b.nombre)),
   }));
 
-  const progresoPorAuditoria = new Map<string, number>();
+  const progreso = progresoPorAuditoria(respuestas);
 
-  for (const respuesta of respuestas) {
-    if (respuesta.estado === "ok") {
-      progresoPorAuditoria.set(
-        respuesta.auditoria_id,
-        (progresoPorAuditoria.get(respuesta.auditoria_id) ?? 0) + 1
-      );
-    }
-  }
-
-  const auditoriasConResumen = auditorias.map((auditoria) => {
-    const lab = labsPorId.get(auditoria.laboratorio_id);
-    const computadorasActivas =
-      computadorasActivasPorLab.get(auditoria.laboratorio_id) ?? 0;
-    const total = computadorasActivas * itemsActivos;
-    const respondidas = progresoPorAuditoria.get(auditoria.id) ?? 0;
-
-    return {
-      ...auditoria,
-      lab,
-      respondidas,
-      total,
-      problemas:
-        auditoria.estado === "completada"
-          ? (auditoria.problemas ?? 0)
-          : contarProblemas(computadorasActivas, itemsActivos, respondidas),
-    };
+  const auditoriasConResumen = resumirAuditorias({
+    auditorias,
+    labsPorId,
+    computadorasActivasPorLab,
+    itemsActivos,
+    progreso,
   });
 
   const resumenPorId = new Map(
@@ -299,52 +220,14 @@ export default async function AuditoriasComputoPage({
   const trimestreWizard: Trimestre | null =
     TRIMESTRES.find((trimestre) => trimestre === params.trimestre) ?? null;
 
-  let semanasWizard: Array<{
-    numero: number;
-    inicio: string;
-    auditoria: {
-      id: string;
-      estado: EstadoAuditoria;
-    } | null;
-  }> = [];
-
-  if (labWizard && trimestreWizard) {
-    const propias = auditorias.filter(
-      (auditoria) =>
-        auditoria.laboratorio_id === labWizard.id &&
-        auditoria.trimestre === trimestreWizard
-    );
-
-    const ancla = propias.find(
-      (auditoria) => auditoria.anio === anio && auditoria.numero_semana === 1
-    );
-    const inicio =
-      ancla?.semana_inicio ??
-      configDelAnio.get(trimestreWizard)?.fecha_inicio ??
-      inicioTrimestre(trimestreWizard, anio);
-
-    semanasWizard = Array.from(
-      { length: SEMANAS_POR_TRIMESTRE },
-      (_, indice) => {
-        const numero = indice + 1;
-        const auditoria = propias.find(
-          (semana) => semana.anio === anio && semana.numero_semana === numero
-        );
-        const resumen = auditoria ? resumenPorId.get(auditoria.id) : undefined;
-
-        return {
-          numero,
-          inicio: sumarDias(inicio, indice * 7),
-          auditoria: resumen
-            ? {
-                id: resumen.id,
-                estado: resumen.estado,
-              }
-            : null,
-        };
-      }
-    );
-  }
+  const semanasWizard = construirSemanasWizard({
+    laboratorio: labWizard,
+    trimestre: trimestreWizard,
+    anio,
+    auditorias,
+    configDelAnio,
+    resumenPorId,
+  });
 
   const computadorasActivasWizard = labWizard
     ? (computadorasActivasPorLab.get(labWizard.id) ?? 0)
@@ -427,7 +310,7 @@ export default async function AuditoriasComputoPage({
             labId={labWizard?.id ?? ""}
             trimestre={trimestreWizard}
             anio={anio}
-            configuracion={configuracionWizard}
+            configuracion={configuracionAsistente}
             semanas={semanasWizard}
             esChecklist={esChecklist}
             computadorasActivas={computadorasActivasWizard}

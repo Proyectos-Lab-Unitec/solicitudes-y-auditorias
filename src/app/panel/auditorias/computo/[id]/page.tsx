@@ -8,6 +8,12 @@ import {
   contarProblemas,
 } from "@/lib/computo";
 import { createAdminClient } from "@/lib/supabase/admin";
+import type {
+  ComputadoraFila,
+  EquipoFila,
+  ItemFila,
+  RespuestaFila,
+} from "@/lib/tipos-computo";
 import {
   BuscadorComputadoras,
   ProveedorBusquedaComputadoras,
@@ -71,7 +77,7 @@ export default async function AuditoriaComputoDetallePage({
       : Promise.resolve({ data: null }),
     supabase
       .from("computadoras")
-      .select("id, codigo, nombre, orden, activo")
+      .select("id, laboratorio_id, codigo, nombre, orden, activo")
       .eq("laboratorio_id", auditoria.laboratorio_id)
       .order("orden")
       .order("codigo"),
@@ -82,24 +88,20 @@ export default async function AuditoriaComputoDetallePage({
       .order("orden"),
     supabase
       .from("auditoria_computo_equipos")
-      .select("computadora_id, observacion_hardware, observacion_software")
+      .select(
+        "auditoria_id, computadora_id, observacion_hardware, observacion_software"
+      )
       .eq("auditoria_id", id),
     supabase
       .from("auditoria_computo_respuestas")
-      .select("computadora_id, item_id, estado")
+      .select("auditoria_id, computadora_id, item_id, estado")
       .eq("auditoria_id", id),
   ]);
 
-  const equiposLista = (equipos ?? []) as Array<{
-    computadora_id: string;
-    observacion_hardware: string | null;
-    observacion_software: string | null;
-  }>;
-  const respuestasLista = (respuestas ?? []) as Array<{
-    computadora_id: string;
-    item_id: string;
-    estado: string;
-  }>;
+  const equiposLista = (equipos ?? []) as EquipoFila[];
+  const respuestasLista = (respuestas ?? []) as RespuestaFila[];
+  const todasComputadoras = (computadoras ?? []) as ComputadoraFila[];
+  const todosItems = (items ?? []) as ItemFila[];
 
   const computadorasConDatos = new Set([
     ...equiposLista.map((equipo) => equipo.computadora_id),
@@ -110,23 +112,13 @@ export default async function AuditoriaComputoDetallePage({
     respuestasLista.map((respuesta) => respuesta.item_id)
   );
 
-  const computadorasVisibles = ((computadoras ?? []) as Array<{
-    id: string;
-    codigo: string;
-    nombre: string | null;
-    activo: boolean;
-  }>).filter((computadora) => {
+  const computadorasVisibles = todasComputadoras.filter((computadora) => {
     if (computadorasConDatos.has(computadora.id)) return true;
     if (auditoria.estado === "completada") return false;
     return computadora.activo;
   });
 
-  const itemsVisibles = ((items ?? []) as Array<{
-    id: string;
-    nombre: string;
-    categoria: string;
-    activo: boolean;
-  }>).filter((item) => {
+  const itemsVisibles = todosItems.filter((item) => {
     if (itemsConDatos.has(item.id)) return true;
     if (auditoria.estado === "completada") return false;
     return item.activo;
@@ -138,13 +130,11 @@ export default async function AuditoriaComputoDetallePage({
     nombre: computadora.nombre,
   }));
 
-  const computadorasActivas = ((computadoras ?? []) as Array<{
-    activo: boolean;
-  }>).filter((computadora) => computadora.activo).length;
-
-  const itemsActivos = ((items ?? []) as Array<{ activo: boolean }>).filter(
-    (item) => item.activo
+  const computadorasActivas = todasComputadoras.filter(
+    (computadora) => computadora.activo
   ).length;
+
+  const itemsActivos = todosItems.filter((item) => item.activo).length;
 
   const esperado = computadorasActivas * itemsActivos;
   const respondidas = respuestasLista.filter(
