@@ -48,6 +48,16 @@ export const metadata = {
 
 type Vista = "auditorias" | "laboratorios" | "items";
 
+const VISTAS: Vista[] = ["auditorias", "laboratorios", "items"];
+
+function vistaDesde(valor?: string): Vista {
+  // "computadoras" es el nombre antiguo de la vista de laboratorios; se
+  // mantiene para que los enlaces guardados sigan funcionando.
+  if (valor === "computadoras") return "laboratorios";
+
+  return VISTAS.find((vista) => vista === valor) ?? "auditorias";
+}
+
 function BarraAvance({
   respondidas,
   total,
@@ -96,12 +106,7 @@ export default async function AuditoriasComputoPage({
   const perfil = await requireModulo("auditorias-computo");
   const params = await searchParams;
 
-  const vista: Vista =
-    params.vista === "laboratorios" || params.vista === "items"
-      ? params.vista
-      : params.vista === "computadoras"
-        ? "laboratorios"
-        : "auditorias";
+  const vista = vistaDesde(params.vista);
 
   const esChecklist = perfil.rol === "checklist";
   const puedeConfigurar = puedeConfigurarTrimestres(perfil.rol);

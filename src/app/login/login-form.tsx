@@ -11,6 +11,22 @@ import type { Rol } from "@/lib/types";
 
 type Aviso = { texto: string; tipo: "info" | "exito" | "error" };
 
+const CLASE_AVISO: Record<Aviso["tipo"], string> = {
+  exito:
+    "rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800",
+  error:
+    "rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700",
+  info: "rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800",
+};
+
+const MENSAJES_ERROR: Array<[fragmento: string, mensaje: string]> = [
+  ["Invalid login credentials", "Correo o contraseña incorrectos."],
+  [
+    "Email not confirmed",
+    "Debes confirmar tu correo institucional antes de entrar.",
+  ],
+];
+
 export function LoginForm({
   avisoInicial,
   next = "/panel",
@@ -80,14 +96,11 @@ export function LoginForm({
     } catch (err) {
       const mensaje =
         err instanceof Error ? err.message : "Error al iniciar sesión.";
-
-      setError(
-        mensaje.includes("Invalid login credentials")
-          ? "Correo o contraseña incorrectos."
-          : mensaje.includes("Email not confirmed")
-            ? "Debes confirmar tu correo institucional antes de entrar."
-            : mensaje
+      const conocido = MENSAJES_ERROR.find(([fragmento]) =>
+        mensaje.includes(fragmento)
       );
+
+      setError(conocido ? conocido[1] : mensaje);
 
       try {
         await conTimeout(createClient().auth.signOut(), 5_000);
@@ -111,15 +124,7 @@ export function LoginForm({
       </div>
 
       {avisoInicial && (
-        <div
-          className={
-            avisoInicial.tipo === "exito"
-              ? "rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800"
-              : avisoInicial.tipo === "error"
-                ? "rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-                : "rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
-          }
-        >
+        <div className={CLASE_AVISO[avisoInicial.tipo]}>
           {avisoInicial.texto}
         </div>
       )}

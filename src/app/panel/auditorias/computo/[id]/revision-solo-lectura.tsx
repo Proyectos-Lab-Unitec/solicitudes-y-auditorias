@@ -24,7 +24,7 @@ export function RevisionSoloLectura({
   respuestas: {
     computadoraId: string;
     itemId: string;
-    estado: string;
+    estado: EstadoRespuesta;
   }[];
   observaciones: string | null;
 }) {
@@ -40,7 +40,7 @@ export function RevisionSoloLectura({
   const respuestaPorClave = new Map(
     respuestas.map((respuesta) => [
       `${respuesta.computadoraId}:${respuesta.itemId}`,
-      respuesta.estado as EstadoRespuesta,
+      respuesta.estado,
     ])
   );
 

@@ -239,12 +239,9 @@ export default async function AuditoriaComputoDetallePage({
       <ProveedorBusquedaComputadoras computadoras={computadorasParaBusqueda}>
         <BuscadorComputadoras />
 
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold tracking-tight text-texto">
-            Revisión de la semana
-          </h2>
-          
-        </div>
+        <h2 className="text-lg font-semibold tracking-tight text-texto">
+          Revisión de la semana
+        </h2>
 
         {editable ? (
           <FormularioSemana

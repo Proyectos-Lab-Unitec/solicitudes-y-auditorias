@@ -1,4 +1,4 @@
-import type { EstadoAuditoria, Trimestre } from "./computo";
+import type { EstadoAuditoria, EstadoRespuesta, Trimestre } from "./computo";
 
 /** Fila de `labs_computo` tal como la leen las páginas. */
 export type LaboratorioFila = {
@@ -51,7 +51,7 @@ export type RespuestaFila = {
   auditoria_id: string;
   computadora_id: string;
   item_id: string;
-  estado: string;
+  estado: EstadoRespuesta;
 };
 
 /** Fila de `auditoria_computo_equipos`. */

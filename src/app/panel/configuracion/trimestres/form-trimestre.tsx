@@ -7,6 +7,7 @@ import { FiCalendar, FiRefreshCw } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import {
+  SEMANAS_POR_TRIMESTRE,
   esLunes,
   finTrimestreDesde,
   formatearFecha,
@@ -92,7 +93,7 @@ export function FormTrimestre({
             {configurado ? "Configurado" : "Sin configurar"}
           </span>
           <span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-semibold tracking-[0.08em] uppercase text-acento ring-1 ring-blue-100 ring-inset">
-            10 semanas
+            {SEMANAS_POR_TRIMESTRE} semanas
           </span>
         </div>
       </div>

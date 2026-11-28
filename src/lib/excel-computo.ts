@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import {
   formatearSemana,
   inicioSemana,
+  type EstadoAuditoria,
   type Trimestre,
 } from "@/lib/computo";
 
@@ -34,9 +35,9 @@ export type AuditoriaExcel = {
   id: string;
   laboratorio_id: string;
   anio: number;
-  trimestre: string;
+  trimestre: Trimestre;
   numero_semana: number;
-  estado: string;
+  estado: EstadoAuditoria;
   semana_inicio: string;
   observaciones: string | null;
 };

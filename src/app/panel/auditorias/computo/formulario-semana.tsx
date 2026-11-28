@@ -128,6 +128,9 @@ export function FormularioSemana({
     }
   }
 
+  // Las casillas no son controladas: son muchas y el formulario las envía por
+  // FormData, igual que las tarjetas de equipo ocultas. Por eso el contador y
+  // los botones de "marcar todo" trabajan sobre los checkbox del DOM.
   function actualizarContador(form: HTMLFormElement) {
     const casillas = form.querySelectorAll<HTMLInputElement>(
       'input[type="checkbox"][name^="ok-"]'

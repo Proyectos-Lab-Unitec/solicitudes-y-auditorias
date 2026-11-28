@@ -22,8 +22,6 @@ export async function conTimeout<T>(
     );
   });
 
-  real.catch(() => {});
-
   try {
     return await Promise.race([real, expira]);
   } finally {
