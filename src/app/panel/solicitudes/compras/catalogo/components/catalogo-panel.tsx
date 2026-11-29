@@ -223,6 +223,7 @@ export function CatalogoPanel({
 
       {editando && (
         <FormItem
+          key={editando === "nuevo" ? "nuevo" : editando.id}
           item={editando === "nuevo" ? undefined : editando}
           categorias={categorias}
           onClose={() => setEditando(null)}

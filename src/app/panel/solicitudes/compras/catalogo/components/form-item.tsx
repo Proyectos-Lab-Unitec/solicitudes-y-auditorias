@@ -5,6 +5,7 @@ import { ModalEdicion } from "@/components/modal-edicion";
 import {
   NOMBRE_ITEM_MAXIMO,
   UNIDADES_SUGERIDAS,
+  normalizarComparacion,
   urlImagenCompra,
 } from "@/lib/compras";
 import { CLASE_INPUT } from "@/lib/estilos";
@@ -12,6 +13,7 @@ import type { EstadoAccion } from "@/lib/types";
 import type { CategoriaCompra, ItemCompra } from "@/lib/tipos-compra";
 import { guardarItem } from "../../../actions";
 import { CampoImagen } from "./campo-imagen";
+import { SelectorCategoria } from "./selector-categoria";
 
 const INICIAL: EstadoAccion = { ok: false };
 
@@ -37,6 +39,19 @@ export function FormItem({
 
     setError("");
     const formData = new FormData(event.currentTarget);
+
+    const categoriaTexto = String(formData.get("categoria") ?? "").trim();
+    const categoriaExistente = categoriaTexto
+      ? categorias.find(
+          (categoria) =>
+            normalizarComparacion(categoria.nombre) ===
+            normalizarComparacion(categoriaTexto)
+        )
+      : undefined;
+
+    if (categoriaExistente) {
+      formData.set("categoria", categoriaExistente.nombre);
+    }
 
     if (item) formData.set("id", item.id);
     if (archivo) formData.set("imagen", archivo);
@@ -104,34 +119,14 @@ export function FormItem({
         />
       </label>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-texto">
-            Categoría
-          </span>
-          <input
-            name="categoria"
-            type="text"
-            list="categorias-compra"
-            maxLength={40}
-            defaultValue={item?.categoria?.nombre ?? ""}
-            disabled={pendiente}
-            placeholder="Elige o escribe una nueva"
-            className={CLASE_INPUT}
-          />
-          <datalist id="categorias-compra">
-            {categorias
-              .filter((categoria) => categoria.activo)
-              .map((categoria) => (
-                <option key={categoria.id} value={categoria.nombre} />
-              ))}
-          </datalist>
-          <span className="mt-1 block text-xs text-tenue">
-            Si escribes una categoría nueva, se crea al guardar.
-          </span>
-        </label>
+      <div className="grid gap-3">
+        <SelectorCategoria
+          categorias={categorias}
+          valorInicial={item?.categoria?.nombre ?? ""}
+          disabled={pendiente}
+        />
 
-        <label className="block">
+        <label className="block sm:max-w-[200px]">
           <span className="mb-1.5 block text-sm font-medium text-texto">
             Unidad
           </span>

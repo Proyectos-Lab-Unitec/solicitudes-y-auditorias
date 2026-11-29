@@ -108,3 +108,16 @@ export function recortar(texto: string, maximo = 110) {
   const limpio = texto.trim();
   return limpio.length > maximo ? `${limpio.slice(0, maximo)}…` : limpio;
 }
+
+/**
+ * Normaliza para comparar nombres escritos por el usuario con el catálogo:
+ * ignora mayúsculas, acentos y espacios repetidos.
+ */
+export function normalizarComparacion(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLowerCase();
+}
