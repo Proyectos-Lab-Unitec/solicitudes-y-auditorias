@@ -22,7 +22,6 @@ export type ItemCompra = {
   id: string;
   nombre: string;
   descripcion: string | null;
-  unidad: string;
   categoria_id: string | null;
   imagen_path: string | null;
   activo: boolean;
@@ -35,7 +34,6 @@ export type LineaCompra = {
   id: string;
   item_id: string | null;
   item_nombre: string;
-  item_unidad: string;
   cantidad: number;
   orden: number;
 };

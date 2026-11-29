@@ -194,7 +194,7 @@ export function CatalogoPanel({
                       {item.nombre}
                     </h2>
                     <p className="text-xs text-tenue">
-                      {item.unidad} · {item.uso} solicitud(es)
+                      {item.uso} solicitud(es)
                     </p>
                   </div>
                 </div>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
 import {
   CANTIDAD_MAXIMA,
+  CANTIDAD_MINIMA,
   JUSTIFICACION_MAXIMA,
   JUSTIFICACION_MINIMA,
 } from "@/lib/compras";
@@ -328,7 +329,7 @@ export function FormularioSolicitud({
                             value={opcion.id}
                             disabled={!itemsDisponibles.has(opcion.id)}
                           >
-                            {opcion.nombre} · {opcion.unidad}
+                            {opcion.nombre}
                           </option>
                         ))}
                       </optgroup>
@@ -345,26 +346,21 @@ export function FormularioSolicitud({
                   <span className="mb-1.5 block text-xs font-medium text-tenue">
                     Cantidad
                   </span>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="number"
-                      min="0.01"
-                      max={CANTIDAD_MAXIMA}
-                      step="0.01"
-                      value={linea.cantidad}
-                      onChange={(evento) =>
-                        actualizarLinea(linea.key, {
-                          cantidad: evento.target.value,
-                        })
-                      }
-                      required
-                      disabled={pendiente}
-                      className={CLASE_INPUT_SM}
-                    />
-                    <span className="shrink-0 text-xs text-tenue">
-                      {item?.unidad ?? "—"}
-                    </span>
-                  </div>
+                  <input
+                    type="number"
+                    min={CANTIDAD_MINIMA}
+                    max={CANTIDAD_MAXIMA}
+                    step={1}
+                    value={linea.cantidad}
+                    onChange={(evento) =>
+                      actualizarLinea(linea.key, {
+                        cantidad: evento.target.value,
+                      })
+                    }
+                    required
+                    disabled={pendiente}
+                    className={CLASE_INPUT_SM}
+                  />
                 </label>
 
                 <button

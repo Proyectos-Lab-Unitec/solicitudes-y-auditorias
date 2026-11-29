@@ -4,7 +4,6 @@ import { useState } from "react";
 import { ModalEdicion } from "@/components/modal-edicion";
 import {
   NOMBRE_ITEM_MAXIMO,
-  UNIDADES_SUGERIDAS,
   normalizarComparacion,
   urlImagenCompra,
 } from "@/lib/compras";
@@ -119,33 +118,11 @@ export function FormItem({
         />
       </label>
 
-      <div className="grid gap-3">
-        <SelectorCategoria
-          categorias={categorias}
-          valorInicial={item?.categoria?.nombre ?? ""}
-          disabled={pendiente}
-        />
-
-        <label className="block sm:max-w-[200px]">
-          <span className="mb-1.5 block text-sm font-medium text-texto">
-            Unidad
-          </span>
-          <input
-            name="unidad"
-            type="text"
-            list="unidades-compra"
-            maxLength={20}
-            defaultValue={item?.unidad ?? "Unidad"}
-            disabled={pendiente}
-            className={CLASE_INPUT}
-          />
-          <datalist id="unidades-compra">
-            {UNIDADES_SUGERIDAS.map((unidad) => (
-              <option key={unidad} value={unidad} />
-            ))}
-          </datalist>
-        </label>
-      </div>
+      <SelectorCategoria
+        categorias={categorias}
+        valorInicial={item?.categoria?.nombre ?? ""}
+        disabled={pendiente}
+      />
 
       <CampoImagen
         imagenActual={urlImagenCompra(item?.imagen_path)}

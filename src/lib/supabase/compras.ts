@@ -20,7 +20,6 @@ const SELECT_SOLICITUD = `
     id,
     item_id,
     item_nombre,
-    item_unidad,
     cantidad,
     orden
   ),

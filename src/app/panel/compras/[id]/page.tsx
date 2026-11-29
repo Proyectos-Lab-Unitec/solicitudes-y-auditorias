@@ -165,10 +165,11 @@ export default async function DetalleSolicitudPage({
                 <p className="text-sm font-medium text-texto">
                   {linea.item_nombre}
                 </p>
-                <p className="text-xs text-tenue">
-                  {linea.item_unidad}
-                  {linea.item_id ? "" : " · ítem eliminado del catálogo"}
-                </p>
+                {!linea.item_id && (
+                  <p className="text-xs text-tenue">
+                    Ítem eliminado del catálogo
+                  </p>
+                )}
               </div>
               <p className="text-sm font-semibold text-texto">
                 {formatearCantidad(linea.cantidad)}

@@ -26,21 +26,13 @@ export const CATEGORIAS_INICIALES = [
   "Otros",
 ] as const;
 
-export const UNIDADES_SUGERIDAS = [
-  "Unidad",
-  "Caja",
-  "Paquete",
-  "Metro",
-  "Litro",
-] as const;
-
+export const CANTIDAD_MINIMA = 1;
 export const CANTIDAD_MAXIMA = 9999;
 export const JUSTIFICACION_MINIMA = 10;
 export const JUSTIFICACION_MAXIMA = 1000;
 export const NOMBRE_ITEM_MAXIMO = 120;
 export const DESCRIPCION_ITEM_MAXIMO = 500;
 export const CATEGORIA_MAXIMA = 40;
-export const UNIDAD_MAXIMA = 20;
 export const MAX_LINEAS = 100;
 
 export function esEstadoCompra(valor: string): valor is EstadoCompra {
@@ -61,7 +53,7 @@ export function puedeRevisarSolicitud(estado: EstadoCompra) {
 
 export function formatearCantidad(valor: number) {
   return new Intl.NumberFormat("es-SV", {
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
   }).format(valor);
 }
 

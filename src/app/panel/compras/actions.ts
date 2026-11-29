@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getPerfilActual } from "@/lib/auth";
 import {
   CANTIDAD_MAXIMA,
+  CANTIDAD_MINIMA,
   JUSTIFICACION_MAXIMA,
   JUSTIFICACION_MINIMA,
   MAX_LINEAS,
@@ -60,12 +61,12 @@ function leerLineas(formData: FormData) {
     }
 
     if (
-      !Number.isFinite(cantidad) ||
-      cantidad <= 0 ||
+      !Number.isInteger(cantidad) ||
+      cantidad < CANTIDAD_MINIMA ||
       cantidad > CANTIDAD_MAXIMA
     ) {
       return {
-        error: `La cantidad debe ser mayor que cero y menor o igual a ${CANTIDAD_MAXIMA}.`,
+        error: `La cantidad debe ser un número entero entre ${CANTIDAD_MINIMA} y ${CANTIDAD_MAXIMA}.`,
       };
     }
 

@@ -6,7 +6,6 @@ import {
   CATEGORIA_MAXIMA,
   DESCRIPCION_ITEM_MAXIMO,
   NOMBRE_ITEM_MAXIMO,
-  UNIDAD_MAXIMA,
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -375,7 +374,6 @@ export async function guardarItem(
   const id = leerTexto(formData, "id");
   const nombre = leerTexto(formData, "nombre");
   const descripcion = leerTexto(formData, "descripcion");
-  const unidad = leerTexto(formData, "unidad") || "Unidad";
   const categoriaNombre = leerTexto(formData, "categoria");
   const quitarImagen = leerTexto(formData, "quitar_imagen") === "1";
   const archivo = formData.get("imagen");
@@ -395,13 +393,6 @@ export async function guardarItem(
     return {
       ok: false,
       error: `La descripción no puede superar ${DESCRIPCION_ITEM_MAXIMO} caracteres.`,
-    };
-  }
-
-  if (unidad.length > UNIDAD_MAXIMA) {
-    return {
-      ok: false,
-      error: `La unidad no puede superar ${UNIDAD_MAXIMA} caracteres.`,
     };
   }
 
@@ -438,7 +429,6 @@ export async function guardarItem(
     const datos = {
       nombre,
       descripcion: descripcion || null,
-      unidad,
       categoria_id: categoriaId,
       imagen_path: quitarImagen ? null : (imagenSubida ?? imagenAnterior),
     };

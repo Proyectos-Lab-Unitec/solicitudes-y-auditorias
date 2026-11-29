@@ -82,6 +82,7 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0013_laboratorios_globales.sql` | catálogo global de laboratorios para los módulos distintos de cómputo |
 | `0014_catalogo_compra.sql` | categorías, catálogo de ítems, imágenes y RLS |
 | `0015_solicitudes_compra.sql` | cabecera, líneas, RPC transaccionales y RLS |
+| `0016_compras_cantidad_entera.sql` | quita la unidad y exige cantidades enteras |
 
 En local:
 
@@ -154,8 +155,8 @@ En compras, `authenticated` solo recibe `SELECT`. Crear y editar solicitudes pas
 por las funciones `crear_solicitud_compra` y `actualizar_solicitud_compra`, que
 son transaccionales y solo las ejecuta `service_role` desde Server Actions. Así
 no se pueden crear cabeceras sin líneas ni falsear estados por REST. Las tablas
-de solicitudes guardan snapshots de laboratorio, ítem y unidad para que el
-borrado físico del catálogo no rompa el historial.
+de solicitudes guardan snapshots de laboratorio e ítem para que el borrado
+físico del catálogo no rompa el historial.
 
 ### Cómo agregar una tabla nueva
 
@@ -299,11 +300,12 @@ El registro también valida el dominio en el navegador con
 4. El `consultor` ve todas las solicitudes en solo lectura.
 
 El catálogo de ítems se administra en `/panel/solicitudes/compras/catalogo`.
-Cada ítem tiene nombre, descripción, unidad, categoría opcional e imagen. Al
-crear o editar un ítem se puede escribir una categoría nueva: se crea en
-`categorias_compra` y queda disponible para futuros ítems. Las imágenes se
-comprimen en el navegador a 1200 px y WebP antes de subirlas al bucket
-`catalogo-compra` (máximo 2 MB).
+Cada ítem tiene nombre, descripción, categoría opcional e imagen. Las cantidades
+son números enteros porque los ítems son piezas individuales (computadoras,
+monitores, etc.). Al crear o editar un ítem se puede escribir una categoría
+nueva: se crea en `categorias_compra` y queda disponible para futuros ítems. Las
+imágenes se comprimen en el navegador a 1200 px y WebP antes de subirlas al
+bucket `catalogo-compra` (máximo 2 MB).
 
 Los laboratorios de compras viven en la tabla global `laboratorios`, separada de
 `labs_computo`. Compras, 5S, seguridad, mantenimiento y descarte comparten esa
@@ -311,7 +313,7 @@ lista; las auditorías de cómputo conservan sus cinco laboratorios propios.
 
 Tanto los ítems como los laboratorios se pueden **desactivar** (borrado lógico)
 o **eliminar** (borrado físico). Las solicitudes guardan snapshots para conservar
-nombre y unidad aunque el catálogo cambie o se elimine.
+el nombre del ítem aunque el catálogo cambie o se elimine.
 
 ### Flujo de auditorías de cómputo
 

@@ -177,7 +177,7 @@ export function ListaSolicitudes({
                   >
                     <span className="min-w-0 truncate">{linea.item_nombre}</span>
                     <span className="shrink-0 text-tenue">
-                      {formatearCantidad(linea.cantidad)} {linea.item_unidad}
+                      {formatearCantidad(linea.cantidad)}
                     </span>
                   </li>
                 ))}

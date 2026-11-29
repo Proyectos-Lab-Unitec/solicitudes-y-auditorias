@@ -28,7 +28,7 @@ export default async function NuevaSolicitudPage() {
     supabase
       .from("catalogo_compra")
       .select(
-        "id, nombre, descripcion, unidad, categoria_id, imagen_path, activo, categoria:categorias_compra(id, nombre)"
+        "id, nombre, descripcion, categoria_id, imagen_path, activo, categoria:categorias_compra(id, nombre)"
       )
       .eq("activo", true)
       .order("nombre"),
