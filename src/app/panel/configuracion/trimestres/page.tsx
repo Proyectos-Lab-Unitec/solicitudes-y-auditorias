@@ -12,8 +12,8 @@ import {
 } from "@/lib/computo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { primerError } from "@/lib/supabase/errores";
-import { CrearAnio } from "./crear-anio";
-import { FormTrimestre } from "./form-trimestre";
+import { CrearAnio } from "./components/crear-anio";
+import { FormTrimestre } from "./components/form-trimestre";
 
 export const instant = false;
 

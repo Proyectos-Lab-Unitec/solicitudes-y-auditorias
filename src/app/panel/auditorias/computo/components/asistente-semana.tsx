@@ -10,7 +10,7 @@ import {
   type EstadoAuditoria,
   type Trimestre,
 } from "@/lib/computo";
-import { abrirSemana } from "./actions";
+import { abrirSemana } from "../actions";
 
 const CLASE_TILE =
   "flex h-full w-full flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition";

@@ -21,16 +21,16 @@ import type {
   PerfilFila,
   RespuestaFila,
 } from "@/lib/tipos-computo";
-import { AsistenteSemana } from "./asistente-semana";
-import { BadgeActivo } from "./badge-activo";
-import { BadgeAuditoria } from "./badge-auditoria";
-import { BotonEliminar } from "./boton-eliminar";
-import { BotonEstado } from "./boton-estado";
-import { DescargaExcelComputo } from "./descarga-excel-computo";
-import { EditarItem } from "./editar-item";
-import { FormItem } from "./form-item";
-import { FormLaboratorio } from "./form-laboratorio";
-import { ReordenarItem } from "./reordenar-item";
+import { AsistenteSemana } from "./components/asistente-semana";
+import { BadgeActivo } from "./components/badge-activo";
+import { BadgeAuditoria } from "./components/badge-auditoria";
+import { BotonEliminar } from "./components/boton-eliminar";
+import { BotonEstado } from "./components/boton-estado";
+import { DescargaExcelComputo } from "./components/descarga-excel-computo";
+import { EditarItem } from "./components/editar-item";
+import { FormItem } from "./components/form-item";
+import { FormLaboratorio } from "./components/form-laboratorio";
+import { ReordenarItem } from "./components/reordenar-item";
 import {
   agruparConfigPorAnio,
   configuracionParaExcel,

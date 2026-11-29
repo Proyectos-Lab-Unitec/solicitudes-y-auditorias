@@ -3,8 +3,8 @@ import { requireAdmin } from "@/lib/auth";
 import { esRol } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Rol } from "@/lib/types";
-import { ListaUsuarios, type UsuarioAdmin } from "./lista-usuarios";
-import { NuevoUsuario } from "./nuevo-usuario";
+import { ListaUsuarios, type UsuarioAdmin } from "./components/lista-usuarios";
+import { NuevoUsuario } from "./components/nuevo-usuario";
 
 export const instant = false;
 

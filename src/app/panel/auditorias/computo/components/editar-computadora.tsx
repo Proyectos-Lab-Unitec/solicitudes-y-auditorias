@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { actualizarComputadora } from "./actions";
+import { actualizarComputadora } from "../actions";
 import { ModalEdicion } from "@/components/modal-edicion";
 import { CLASE_INPUT } from "@/lib/estilos";
 

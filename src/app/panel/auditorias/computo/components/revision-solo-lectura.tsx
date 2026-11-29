@@ -1,10 +1,10 @@
 "use client";
 
-import { BadgeRespuesta } from "../badge-respuesta";
+import { BadgeRespuesta } from "./badge-respuesta";
 import {
   useBusquedaComputadoras,
   type ComputadoraBuscable,
-} from "../busqueda-computadoras";
+} from "./busqueda-computadoras";
 import type { EstadoRespuesta } from "@/lib/computo";
 
 export function RevisionSoloLectura({

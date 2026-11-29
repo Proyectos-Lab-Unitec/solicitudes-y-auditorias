@@ -17,11 +17,11 @@ import type {
 import {
   BuscadorComputadoras,
   ProveedorBusquedaComputadoras,
-} from "../busqueda-computadoras";
-import { BadgeAuditoria } from "../badge-auditoria";
-import { FormularioSemana } from "../formulario-semana";
-import { RevisionSoloLectura } from "./revision-solo-lectura";
-import { ReabrirSemana } from "./reabrir-semana";
+} from "../components/busqueda-computadoras";
+import { BadgeAuditoria } from "../components/badge-auditoria";
+import { FormularioSemana } from "../components/formulario-semana";
+import { RevisionSoloLectura } from "../components/revision-solo-lectura";
+import { ReabrirSemana } from "../components/reabrir-semana";
 
 export const instant = false;
 

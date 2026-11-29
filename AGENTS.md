@@ -8,6 +8,35 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 <!-- END:nextjs-agent-rules -->
 
+## Organización de módulos
+
+Cada módulo de `src/app/panel/<modulo>/` separa rutas, lógica de servidor y
+componentes:
+
+- En la raíz del módulo quedan solo `page.tsx`, `layout.tsx`, `route.ts`,
+  `actions.ts` y utilidades puras (por ejemplo `derivar.ts`).
+- Todos los componentes (`.tsx` de cliente o de presentación) van en
+  `src/app/panel/<modulo>/components/`, incluidas las rutas anidadas.
+- Las páginas importan con `./components/<archivo>`; las rutas anidadas con
+  `../components/<archivo>` o `../../components/<archivo>`.
+- Los componentes importan las server actions del módulo con `../actions`.
+- Hay una sola carpeta `components` por módulo: no crees otra dentro de
+  `[id]` ni de otras subrutas, aunque el componente se use desde varias.
+
+Estructura de referencia:
+
+```
+src/app/panel/auditorias/computo/
+├── page.tsx
+├── actions.ts
+├── derivar.ts
+├── components/
+│   ├── asistente-semana.tsx
+│   └── formulario-semana.tsx
+├── [id]/page.tsx
+└── laboratorios/[id]/page.tsx
+```
+
 ## Seguridad de la base (obligatorio)
 
 Toda tabla nueva en `public` debe quedar con RLS y políticas explícitas. El

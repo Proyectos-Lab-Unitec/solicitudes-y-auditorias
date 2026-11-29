@@ -6,7 +6,7 @@ import { FiCheckCircle } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
-import { completarSemana, guardarSemana } from "./actions";
+import { completarSemana, guardarSemana } from "../actions";
 import { useBusquedaComputadoras } from "./busqueda-computadoras";
 
 const CLASE_CHECKBOX =

@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { CATEGORIAS } from "@/lib/computo";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
-import { crearItem } from "./actions";
+import { crearItem } from "../actions";
 
 const INICIAL: EstadoAccion = { ok: false };
 

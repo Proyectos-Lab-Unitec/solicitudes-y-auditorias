@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { requireModulo } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { BadgeActivo } from "../../badge-activo";
-import { BotonEliminar } from "../../boton-eliminar";
-import { BotonEstado } from "../../boton-estado";
-import { EditarComputadora } from "../../editar-computadora";
-import { EditarLaboratorio } from "../../editar-laboratorio";
-import { FormComputadora } from "../../form-computadora";
+import { BadgeActivo } from "../../components/badge-activo";
+import { BotonEliminar } from "../../components/boton-eliminar";
+import { BotonEstado } from "../../components/boton-estado";
+import { EditarComputadora } from "../../components/editar-computadora";
+import { EditarLaboratorio } from "../../components/editar-laboratorio";
+import { FormComputadora } from "../../components/form-computadora";
 
 export const instant = false;
 

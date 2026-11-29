@@ -5,7 +5,7 @@ import { FiPlus } from "react-icons/fi";
 import { ModalEdicion } from "@/components/modal-edicion";
 import { CLASE_INPUT } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
-import { crearUsuario } from "./actions";
+import { crearUsuario } from "../actions";
 
 const ESTADO_INICIAL: EstadoAccion = { ok: false };
 

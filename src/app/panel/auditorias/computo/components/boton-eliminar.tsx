@@ -8,7 +8,7 @@ import {
   eliminarComputadora,
   eliminarItem,
   eliminarLaboratorio,
-} from "./actions";
+} from "../actions";
 
 type Tipo = "laboratorio" | "computadora" | "item";
 

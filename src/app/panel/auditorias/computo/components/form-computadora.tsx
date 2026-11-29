@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
-import { crearComputadora } from "./actions";
+import { crearComputadora } from "../actions";
 
 const INICIAL: EstadoAccion = { ok: false };
 

@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FiArrowDown, FiArrowUp } from "react-icons/fi";
-import { moverItem } from "./actions";
+import { moverItem } from "../actions";
 
 export function ReordenarItem({
   id,

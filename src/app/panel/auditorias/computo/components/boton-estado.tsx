@@ -7,7 +7,7 @@ import {
   cambiarActivoComputadora,
   cambiarActivoItem,
   cambiarActivoLaboratorio,
-} from "./actions";
+} from "../actions";
 
 export function BotonEstado({
   id,

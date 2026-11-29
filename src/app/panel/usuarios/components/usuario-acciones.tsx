@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
 import type { EstadoAccion, Rol } from "@/lib/types";
-import { cambiarActivo, cambiarRol, eliminarUsuario } from "./actions";
+import { cambiarActivo, cambiarRol, eliminarUsuario } from "../actions";
 import { EditarUsuarioModal } from "./editar-usuario";
 
 export function UsuarioAcciones({

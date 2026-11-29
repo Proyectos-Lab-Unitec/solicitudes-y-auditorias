@@ -15,7 +15,7 @@ import {
   type Trimestre,
 } from "@/lib/computo";
 import type { EstadoAccion } from "@/lib/types";
-import { guardarTrimestre } from "./actions";
+import { guardarTrimestre } from "../actions";
 
 const INICIAL: EstadoAccion = { ok: false };
 

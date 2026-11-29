@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ModalEdicion } from "@/components/modal-edicion";
 import { CLASE_INPUT } from "@/lib/estilos";
-import { actualizarUsuario } from "./actions";
+import { actualizarUsuario } from "../actions";
 
 export function EditarUsuarioModal({
   id,

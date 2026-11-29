@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FiCalendar } from "react-icons/fi";
 import { CLASE_BOTON_PRIMARIO } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
-import { crearAnio } from "./actions";
+import { crearAnio } from "../actions";
 
 const INICIAL: EstadoAccion = { ok: false };
 
