@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth";
 import { ETIQUETA_ROL, esRol } from "@/lib/roles";
-import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
+import { CLASE_BOTON_PRIMARIO, CLASE_CAMPO, CLASE_INPUT_SM } from "@/lib/estilos";
 import { iniciales } from "@/lib/nombre";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Perfil, Rol } from "@/lib/types";
@@ -170,12 +170,12 @@ export default async function UsuariosPage({
           name="q"
           defaultValue={busqueda}
           placeholder="Buscar por nombre o correo"
-          className={`w-full flex-1 ${CLASE_INPUT_SM}`}
+          className={`flex-1 ${CLASE_INPUT_SM}`}
         />
         <select
           name="rol"
           defaultValue={rolFiltro}
-          className={CLASE_INPUT_SM}
+          className={`${CLASE_CAMPO} text-sm`}
         >
           <option value="">Todos los roles</option>
           <option value="admin">Administrador</option>
