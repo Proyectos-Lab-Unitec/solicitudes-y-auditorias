@@ -8,12 +8,18 @@ import {
   JUSTIFICACION_MAXIMA,
   JUSTIFICACION_MINIMA,
   MAX_LINEAS,
+  NOMBRE_ITEM_MAXIMO,
+  normalizarComparacion,
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EstadoAccion } from "@/lib/types";
 
-type LineaEntrada = { item_id: string; cantidad: number };
+type LineaEntrada = {
+  item_id: string | null;
+  nombre?: string;
+  cantidad: number;
+};
 
 export type ResultadoSolicitud = EstadoAccion & { id?: string };
 
@@ -29,11 +35,15 @@ async function exigirUsuario() {
 
 function leerLineas(formData: FormData) {
   const items = formData.getAll("item_id").map((valor) => String(valor).trim());
+  const nombres = formData.getAll("nombre").map((valor) => String(valor).trim());
   const cantidades = formData
     .getAll("cantidad")
     .map((valor) => Number(String(valor).replace(",", ".")));
 
-  if (items.length !== cantidades.length) {
+  if (
+    items.length !== cantidades.length ||
+    items.length !== nombres.length
+  ) {
     return { error: "Las líneas de la solicitud están incompletas." };
   }
 
@@ -50,13 +60,28 @@ function leerLineas(formData: FormData) {
 
   for (let indice = 0; indice < items.length; indice += 1) {
     const itemId = items[indice];
+    const nombre = nombres[indice];
     const cantidad = cantidades[indice];
 
-    if (!itemId) {
-      return { error: "Selecciona un ítem en cada línea." };
+    if (!nombre) {
+      return {
+        error: "Selecciona un ítem o escribe su nombre en cada línea.",
+      };
     }
 
-    if (vistos.has(itemId)) {
+    if (nombre.length < 2) {
+      return { error: "El nombre del ítem debe tener al menos 2 caracteres." };
+    }
+
+    if (nombre.length > NOMBRE_ITEM_MAXIMO) {
+      return {
+        error: `El nombre del ítem no puede superar ${NOMBRE_ITEM_MAXIMO} caracteres.`,
+      };
+    }
+
+    const clave = normalizarComparacion(nombre);
+
+    if (vistos.has(clave)) {
       return { error: "No puedes repetir el mismo ítem en una solicitud." };
     }
 
@@ -70,8 +95,12 @@ function leerLineas(formData: FormData) {
       };
     }
 
-    vistos.add(itemId);
-    lineas.push({ item_id: itemId, cantidad });
+    vistos.add(clave);
+    lineas.push(
+      itemId
+        ? { item_id: itemId, cantidad }
+        : { item_id: null, nombre, cantidad }
+    );
   }
 
   return { lineas };

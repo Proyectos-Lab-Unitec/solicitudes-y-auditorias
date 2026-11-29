@@ -80,7 +80,7 @@ export function FormItem({
     <ModalEdicion
       titulo={item ? "Editar ítem" : "Nuevo ítem"}
       etiqueta="Catálogo / Ítems"
-      descripcion="Los ítems activos aparecen al crear solicitudes de compra."
+      descripcion="Los ítems activos aparecen como sugerencias al crear solicitudes."
       guardando={pendiente}
       error={error}
       idTitulo={item ? `editar-item-${item.id}` : "nuevo-item"}

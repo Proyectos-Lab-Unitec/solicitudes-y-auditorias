@@ -83,6 +83,7 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0014_catalogo_compra.sql` | categorías, catálogo de ítems, imágenes y RLS |
 | `0015_solicitudes_compra.sql` | cabecera, líneas, RPC transaccionales y RLS |
 | `0016_compras_cantidad_entera.sql` | quita la unidad y exige cantidades enteras |
+| `0017_compras_items_libres.sql` | permite ítems escritos a mano y los distingue con `es_libre` |
 
 En local:
 
@@ -306,6 +307,12 @@ monitores, etc.). Al crear o editar un ítem se puede escribir una categoría
 nueva: se crea en `categorias_compra` y queda disponible para futuros ítems. Las
 imágenes se comprimen en el navegador a 1200 px y WebP antes de subirlas al
 bucket `catalogo-compra` (máximo 2 MB).
+
+En una misma solicitud se pueden mezclar ítems del catálogo e ítems escritos a
+mano. Si el usuario escribe un nombre y no selecciona una sugerencia, la línea
+se guarda como ítem libre (`item_id = null`, `es_libre = true`) con el texto
+tal como se escribió. Así el catálogo no bloquea compras de cosas que todavía
+no están registradas.
 
 Los laboratorios de compras viven en la tabla global `laboratorios`, separada de
 `labs_computo`. Compras, 5S, seguridad, mantenimiento y descarte comparten esa

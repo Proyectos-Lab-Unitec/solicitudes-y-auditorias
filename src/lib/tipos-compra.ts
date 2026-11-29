@@ -36,6 +36,7 @@ export type LineaCompra = {
   item_nombre: string;
   cantidad: number;
   orden: number;
+  es_libre: boolean;
 };
 
 export type SolicitudCompra = {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiPlus, FiTrash2 } from "react-icons/fi";
@@ -9,6 +9,8 @@ import {
   CANTIDAD_MINIMA,
   JUSTIFICACION_MAXIMA,
   JUSTIFICACION_MINIMA,
+  NOMBRE_ITEM_MAXIMO,
+  normalizarComparacion,
 } from "@/lib/compras";
 import {
   CLASE_BOTON_PRIMARIO,
@@ -21,12 +23,13 @@ import {
   actualizarSolicitudCompra,
   crearSolicitudCompra,
 } from "../actions";
+import { SelectorItem } from "./selector-item";
 
 type LineaFormulario = {
   key: string;
   itemId: string;
+  nombre: string;
   cantidad: string;
-  nombreAnterior?: string;
 };
 
 type SolicitudInicial = {
@@ -46,6 +49,7 @@ function nuevaLinea(): LineaFormulario {
   return {
     key: crypto.randomUUID(),
     itemId: "",
+    nombre: "",
     cantidad: "1",
   };
 }
@@ -69,43 +73,23 @@ export function FormularioSolicitud({
   const [lineas, setLineas] = useState<LineaFormulario[]>(() => {
     if (!solicitud?.lineas.length) return [nuevaLinea()];
 
-    const activos = new Set(items.map((item) => item.id));
+    return solicitud.lineas.map((linea) => {
+      const item = items.find((fila) => fila.id === linea.item_id);
 
-    return solicitud.lineas.map((linea) => ({
-      key: crypto.randomUUID(),
-      itemId:
-        linea.item_id && activos.has(linea.item_id) ? linea.item_id : "",
-      cantidad: String(linea.cantidad),
-      nombreAnterior: linea.item_nombre,
-    }));
+      return {
+        key: crypto.randomUUID(),
+        itemId: item?.id ?? "",
+        nombre: item?.nombre ?? linea.item_nombre,
+        cantidad: String(linea.cantidad),
+      };
+    });
   });
   const [pendiente, setPendiente] = useState(false);
   const [error, setError] = useState("");
 
-  const grupos = useMemo(() => {
-    const mapa = new Map<string, ItemCompra[]>();
-
-    for (const item of items) {
-      const clave = item.categoria?.nombre ?? "Sin categoría";
-      const lista = mapa.get(clave) ?? [];
-      lista.push(item);
-      mapa.set(clave, lista);
-    }
-
-    return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [items]);
-
-  const itemsDisponibles = useMemo(() => {
-    return new Set(items.map((item) => item.id));
-  }, [items]);
-
-  const hayItemNoDisponible = lineas.some(
-    (linea) => !linea.itemId && Boolean(linea.nombreAnterior)
-  );
-
   function actualizarLinea(
     key: string,
-    cambios: Partial<Pick<LineaFormulario, "itemId" | "cantidad">>
+    cambios: Partial<Pick<LineaFormulario, "itemId" | "nombre" | "cantidad">>
   ) {
     setLineas((actuales) =>
       actuales.map((linea) =>
@@ -132,15 +116,36 @@ export function FormularioSolicitud({
 
     setError("");
 
-    const itemsElegidos = lineas.map((linea) => linea.itemId);
-    if (itemsElegidos.some((itemId) => !itemId)) {
-      setError("Selecciona un ítem en cada línea.");
-      return;
-    }
+    const vistos = new Set<string>();
 
-    if (new Set(itemsElegidos).size !== itemsElegidos.length) {
-      setError("No puedes repetir el mismo ítem en una solicitud.");
-      return;
+    for (const linea of lineas) {
+      const nombre = linea.nombre.trim();
+
+      if (!nombre) {
+        setError("Elige un ítem o escribe su nombre en cada línea.");
+        return;
+      }
+
+      if (nombre.length < 2) {
+        setError("El nombre del ítem debe tener al menos 2 caracteres.");
+        return;
+      }
+
+      if (nombre.length > NOMBRE_ITEM_MAXIMO) {
+        setError(
+          `El nombre del ítem no puede superar ${NOMBRE_ITEM_MAXIMO} caracteres.`
+        );
+        return;
+      }
+
+      const clave = normalizarComparacion(nombre);
+
+      if (vistos.has(clave)) {
+        setError("No puedes repetir el mismo ítem en una solicitud.");
+        return;
+      }
+
+      vistos.add(clave);
     }
 
     const formData = new FormData();
@@ -150,6 +155,7 @@ export function FormularioSolicitud({
 
     for (const linea of lineas) {
       formData.append("item_id", linea.itemId);
+      formData.append("nombre", linea.nombre);
       formData.append("cantidad", linea.cantidad);
     }
 
@@ -202,9 +208,9 @@ export function FormularioSolicitud({
       )}
 
       {items.length === 0 && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          No hay ítems activos en el catálogo. Pide al administrador que cree
-          uno antes de solicitar una compra.
+        <p className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          No hay ítems registrados en el catálogo. Puedes escribir los ítems que
+          necesites y se enviarán como nuevos.
         </p>
       )}
 
@@ -284,65 +290,21 @@ export function FormularioSolicitud({
           </button>
         </div>
 
-        {hayItemNoDisponible && (
-          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-            Uno de los ítems originales ya no está disponible. Selecciona un
-            reemplazo antes de guardar.
-          </p>
-        )}
-
         <div className="mt-4 space-y-3">
-          {lineas.map((linea, indice) => {
-            const item = items.find((fila) => fila.id === linea.itemId);
+          {lineas.map((linea, indice) => (
+            <div
+              key={linea.key}
+              className="grid gap-3 rounded-lg border border-borde bg-superficie-clara/60 p-3 sm:grid-cols-[1fr_140px_auto] sm:items-end"
+            >
+              <SelectorItem
+                items={items}
+                valor={{ itemId: linea.itemId, nombre: linea.nombre }}
+                onChange={(valor) => actualizarLinea(linea.key, valor)}
+                etiqueta={`Ítem ${indice + 1}`}
+                disabled={pendiente}
+              />
 
-            return (
-              <div
-                key={linea.key}
-                className="grid gap-3 rounded-lg border border-borde bg-superficie-clara/60 p-3 sm:grid-cols-[1fr_140px_auto] sm:items-end"
-              >
-                <label className="block">
-                  <span className="mb-1.5 block text-xs font-medium text-tenue">
-                    Ítem {indice + 1}
-                  </span>
-                  <select
-                    value={linea.itemId}
-                    onChange={(evento) =>
-                      actualizarLinea(linea.key, {
-                        itemId: evento.target.value,
-                      })
-                    }
-                    required
-                    disabled={pendiente}
-                    className={CLASE_INPUT_SM}
-                  >
-                    <option value="">
-                      {linea.nombreAnterior
-                        ? `No disponible: ${linea.nombreAnterior}`
-                        : "Selecciona un ítem"}
-                    </option>
-
-                    {grupos.map(([categoria, lista]) => (
-                      <optgroup key={categoria} label={categoria}>
-                        {lista.map((opcion) => (
-                          <option
-                            key={opcion.id}
-                            value={opcion.id}
-                            disabled={!itemsDisponibles.has(opcion.id)}
-                          >
-                            {opcion.nombre}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  {item?.descripcion && (
-                    <span className="mt-1 block text-xs text-tenue">
-                      {item.descripcion}
-                    </span>
-                  )}
-                </label>
-
-                <label className="block">
+              <label className="block">
                   <span className="mb-1.5 block text-xs font-medium text-tenue">
                     Cantidad
                   </span>
@@ -373,8 +335,7 @@ export function FormularioSolicitud({
                   <FiTrash2 className="size-4" />
                 </button>
               </div>
-            );
-          })}
+          ))}
         </div>
       </section>
 
@@ -398,7 +359,7 @@ export function FormularioSolicitud({
         </Link>
         <button
           type="submit"
-          disabled={pendiente || items.length === 0 || laboratorios.length === 0}
+          disabled={pendiente || laboratorios.length === 0}
           className={CLASE_BOTON_PRIMARIO}
         >
           {pendiente

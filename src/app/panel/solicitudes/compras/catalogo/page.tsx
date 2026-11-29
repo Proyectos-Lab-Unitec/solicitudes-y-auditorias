@@ -69,8 +69,9 @@ export default async function CatalogoPage() {
           Catálogo de ítems
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-tenue">
-          Los usuarios solo pueden solicitar ítems activos. Al crear o editar un
-          ítem puedes escribir una categoría nueva.
+          Los ítems activos aparecen como sugerencias; los usuarios también
+          pueden escribir un ítem nuevo directamente en la solicitud. Al crear
+          o editar un ítem puedes escribir una categoría nueva.
         </p>
       </section>
 

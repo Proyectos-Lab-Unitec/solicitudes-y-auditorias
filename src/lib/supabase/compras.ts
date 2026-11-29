@@ -21,7 +21,8 @@ const SELECT_SOLICITUD = `
     item_id,
     item_nombre,
     cantidad,
-    orden
+    orden,
+    es_libre
   ),
   solicitante:perfiles!solicitudes_compra_solicitante_id_fkey(
     nombre,
