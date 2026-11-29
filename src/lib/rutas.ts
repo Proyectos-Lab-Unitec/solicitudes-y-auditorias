@@ -14,6 +14,10 @@ const RUTAS: Array<{ prefijo: string; modulo: Modulo }> = [
     prefijo: "/panel/configuracion/trimestres",
     modulo: "configuracion-trimestres",
   },
+  {
+    prefijo: "/panel/configuracion/laboratorios",
+    modulo: "configuracion-laboratorios",
+  },
 ];
 
 function rutaLimpia(ruta: string) {

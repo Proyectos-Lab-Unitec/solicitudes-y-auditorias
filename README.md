@@ -10,7 +10,7 @@ de seguridad y de cómputo.
 - **TypeScript**
 - **Tailwind CSS 4**
 - **Supabase**: autenticación, base de datos y Storage
-- **Vercel** para el despliegue
+- **Netlify** para el despliegue (plan gratuito por créditos)
 
 ## Identidad visual
 
@@ -69,7 +69,7 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | --- | --- |
 | `0001_perfiles.sql` | `perfiles`, alta automática y cuenta inactiva |
 | `0002_roles.sql` | roles `admin`, `usuario`, `consultor`, `checklist` |
-| `0003_auditorias_computo.sql` | laboratorios, ítems y auditorías |
+| `0003_auditorias_computo.sql` | `labs_computo`, ítems y auditorías |
 | `0004_auditorias_semanales.sql` | computadoras, días, equipos y respuestas |
 | `0005_trimestres_semanas.sql` | trimestre y número de semana (Q1–Q4) |
 | `0006_rls_endurecida.sql` | políticas RLS por rol y cierre de la API |
@@ -79,6 +79,9 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0010_estados_checkbox.sql` | estados `pendiente`/`ok` y conteo de problemas |
 | `0011_config_trimestres.sql` | fechas de inicio por año/trimestre, RLS y recálculo de semanas |
 | `0012_trimestres_sin_activo.sql` | trimestres siempre con 10 semanas, sin estado activo/inactivo |
+| `0013_laboratorios_globales.sql` | catálogo global de laboratorios para los módulos distintos de cómputo |
+| `0014_catalogo_compra.sql` | categorías, catálogo de ítems, imágenes y RLS |
+| `0015_solicitudes_compra.sql` | cabecera, líneas, RPC transaccionales y RLS |
 
 En local:
 
@@ -124,6 +127,7 @@ barrera que impide leer o escribir sin pasar por la app. El modelo está en
 | `es_admin()`, `es_usuario()`, `es_consultor()`, `es_checklist()` | Atajos. |
 | `puede_leer_computo()` / `puede_escribir_computo()` | Matriz de cómputo. |
 | `puede_configurar_trimestres()` | Admin o checklist: editar fechas de trimestres. |
+| `puede_leer_laboratorios()` | Admin, usuario, consultor y checklist: leer el catálogo global. |
 | `puede_leer_solicitudes()` / `puede_escribir_solicitudes()` | Solicitudes. |
 
 Son `security definer` con `search_path` fijo para leer `perfiles` sin
@@ -136,11 +140,22 @@ recursión en las políticas.
 | `perfiles` | propio o admin | propio (sin cambiar rol ni `activo`) o admin |
 | `labs_computo`, `computadoras`, `checklist_items`, auditorías, equipos y respuestas | admin, consultor, checklist | solo checklist |
 | `trimestres_config` | admin, consultor, checklist | admin y checklist |
+| `laboratorios` | admin, usuario, consultor, checklist | solo admin |
+| `categorias_compra`, `catalogo_compra` | admin, usuario, consultor | solo admin |
+| `solicitudes_compra` | admin/consultor todo; usuario solo las suyas | solo backend (`service_role` / RPC) |
+| `solicitudes_compra_detalle` | mismas reglas que su solicitud | solo backend (`service_role` / RPC) |
 
 Admin y consultor son **solo lectura** en el resto de cómputo; `checklist` es el
 único que escribe auditorías, laboratorios, computadoras e ítems. La única
 excepción es `trimestres_config`, donde admin también puede escribir. Una cuenta
 inactiva no pasa ninguna política aunque tenga sesión.
+
+En compras, `authenticated` solo recibe `SELECT`. Crear y editar solicitudes pasa
+por las funciones `crear_solicitud_compra` y `actualizar_solicitud_compra`, que
+son transaccionales y solo las ejecuta `service_role` desde Server Actions. Así
+no se pueden crear cabeceras sin líneas ni falsear estados por REST. Las tablas
+de solicitudes guardan snapshots de laboratorio, ítem y unidad para que el
+borrado físico del catálogo no rompa el historial.
 
 ### Cómo agregar una tabla nueva
 
@@ -209,7 +224,7 @@ directamente** desde el panel, con una contraseña temporal y el rol asignado.
 
 | Rol | Acceso |
 | --- | --- |
-| `admin` | Panel de administración (usuarios y bandeja de solicitudes), auditorías 5S, de seguridad y de cómputo; configuración de trimestres. |
+| `admin` | Panel de administración (usuarios, bandeja de compras, catálogo de ítems y laboratorios globales), auditorías 5S, de seguridad y de cómputo; configuración de trimestres. |
 | `usuario` | Jefe de área / Instructor: solicitudes de compra, mantenimiento y descarte. |
 | `consultor` | Solo lectura de los módulos. |
 | `checklist` | Auditorías de cómputo: laboratorios, ítems, registro semanal y configuración de trimestres. |
@@ -254,8 +269,15 @@ El registro también valida el dominio en el navegador con
 | `/registro` | Registro con correo institucional |
 | `/panel` | Panel con módulos y estado de la cuenta |
 | `/panel/usuarios` | CRUD de usuarios (solo admin) |
-| `/panel/solicitudes` | Bandeja de aprobación (solo admin) |
-| `/panel/compras` | Solicitudes de compra (usuario) |
+| `/panel/solicitudes` | Bandeja de aprobación de compras (solo admin) |
+| `/panel/solicitudes/compras/[id]` | Revisión de una solicitud de compra (solo admin) |
+| `/panel/solicitudes/compras/catalogo` | Catálogo de ítems de compra (solo admin) |
+| `/panel/solicitudes/compras/catalogo/categorias` | Gestión de categorías (solo admin) |
+| `/panel/compras` | Solicitudes de compra propias (usuario) o todas en lectura (consultor) |
+| `/panel/compras/nueva` | Nueva solicitud con varias líneas (usuario) |
+| `/panel/compras/[id]` | Detalle de la solicitud (dueño o consultor) |
+| `/panel/compras/[id]/editar` | Editar una solicitud pendiente o devuelta (dueño) |
+| `/panel/configuracion/laboratorios` | Catálogo global de laboratorios (solo admin) |
 | `/panel/mantenimiento` | Solicitudes de mantenimiento (usuario) |
 | `/panel/descarte` | Solicitudes de descarte (usuario) |
 | `/panel/auditorias/5s` | Auditorías 5S (admin y consultor) |
@@ -264,6 +286,32 @@ El registro también valida el dominio en el navegador con
 | `/panel/auditorias/computo/laboratorios/[id]` | Detalle del laboratorio: computadoras y edición (solo checklist escribe) |
 | `/panel/configuracion/trimestres` | Fechas de inicio de Q1–Q4 por año (admin y checklist editan) |
 | `/auth/confirm` | Confirmación de correo de Supabase |
+
+### Flujo de solicitudes de compra
+
+1. El `usuario` entra a `/panel/compras` y crea una solicitud con laboratorio,
+   justificación y **varias líneas** de ítem + cantidad.
+2. La solicitud nace `pendiente`. Puede editarla o cancelarla mientras esté
+   `pendiente` o `devuelta`.
+3. El `admin` la revisa en `/panel/solicitudes` y puede **aprobar, devolver o
+   rechazar** con comentario. Al devolverla, el usuario la corrige y vuelve a
+   `pendiente`.
+4. El `consultor` ve todas las solicitudes en solo lectura.
+
+El catálogo de ítems se administra en `/panel/solicitudes/compras/catalogo`.
+Cada ítem tiene nombre, descripción, unidad, categoría opcional e imagen. Al
+crear o editar un ítem se puede escribir una categoría nueva: se crea en
+`categorias_compra` y queda disponible para futuros ítems. Las imágenes se
+comprimen en el navegador a 1200 px y WebP antes de subirlas al bucket
+`catalogo-compra` (máximo 2 MB).
+
+Los laboratorios de compras viven en la tabla global `laboratorios`, separada de
+`labs_computo`. Compras, 5S, seguridad, mantenimiento y descarte comparten esa
+lista; las auditorías de cómputo conservan sus cinco laboratorios propios.
+
+Tanto los ítems como los laboratorios se pueden **desactivar** (borrado lógico)
+o **eliminar** (borrado físico). Las solicitudes guardan snapshots para conservar
+nombre y unidad aunque el catálogo cambie o se elimine.
 
 ### Flujo de auditorías de cómputo
 
@@ -393,6 +441,20 @@ npm run build
 npm run db:rls
 ```
 
+## Pendientes
+
+### Correo con Power Automate
+
+La URL de Power Automate ya existe, pero el envío todavía no está implementado.
+Cuando se retome:
+
+- Agregar `POWER_AUTOMATE_URL` al entorno (nunca versionar la URL real).
+- Crear la tabla `correos_solicitud` para registrar destinatarios, asunto,
+  estado y error.
+- Agregar un modal con **Para** y **CC** editables antes de cada envío.
+- Enviar desde un Server Action con timeout y registrar el resultado.
+- Migrar el proveedor a Microsoft Graph más adelante sin cambiar las pantallas.
+
 ## Estado
 
 - [x] Proyecto Next.js inicializado
@@ -400,7 +462,8 @@ npm run db:rls
 - [x] Perfiles con aprobación del administrador
 - [x] Layout del panel con sidebar, navegación por rol y logout
 - [x] CRUD de usuarios (crear, rol, activar/desactivar, eliminar)
-- [ ] Módulo de solicitudes de compra
+- [x] Catálogo global de laboratorios
+- [x] Módulo de solicitudes de compra (multi-ítem, catálogo, categorías e imágenes)
 - [ ] Módulo de mantenimiento
 - [ ] Módulo de descarte
 - [ ] Auditorías 5S

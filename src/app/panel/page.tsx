@@ -4,6 +4,7 @@ import {
   FiCalendar,
   FiCheckSquare,
   FiInbox,
+  FiMapPin,
   FiMonitor,
   FiShield,
   FiShoppingCart,
@@ -50,16 +51,16 @@ const TARJETAS: Tarjeta[] = [
     descripcion:
       "Revisa y aprueba las solicitudes de compra, mantenimiento y descarte.",
     icono: FiInbox,
-    listo: false,
+    listo: true,
   },
   {
     modulo: "compras",
     codigo: "SC",
     href: "/panel/compras",
     titulo: "Solicitudes de compra",
-    descripcion: "Solicita ítems, revisa cotizaciones y da seguimiento.",
+    descripcion: "Solicita ítems para tu laboratorio y da seguimiento.",
     icono: FiShoppingCart,
-    listo: false,
+    listo: true,
   },
   {
     modulo: "mantenimiento",
@@ -115,6 +116,16 @@ const TARJETAS: Tarjeta[] = [
     descripcion:
       "Define el lunes de la semana 1 de cada trimestre y recalcula sus semanas.",
     icono: FiCalendar,
+    listo: true,
+  },
+  {
+    modulo: "configuracion-laboratorios",
+    codigo: "LAB",
+    href: "/panel/configuracion/laboratorios",
+    titulo: "Laboratorios",
+    descripcion:
+      "Administra el catálogo global de laboratorios para los demás módulos.",
+    icono: FiMapPin,
     listo: true,
   },
 ];

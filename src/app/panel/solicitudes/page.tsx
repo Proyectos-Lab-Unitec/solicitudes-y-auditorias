@@ -1,101 +1,76 @@
 import Link from "next/link";
-import { FiInbox, FiShoppingCart, FiTool, FiTrash2 } from "react-icons/fi";
-import type { IconType } from "react-icons";
+import { redirect } from "next/navigation";
+import { FiMapPin, FiShoppingCart } from "react-icons/fi";
 import { requireModulo } from "@/lib/auth";
+import { listarSolicitudes } from "@/lib/supabase/compras";
+import { BandejaCompras } from "./components/bandeja-compras";
 
 export const instant = false;
 
 export const metadata = {
-  title: "Solicitudes | Gestión de Laboratorios",
+  title: "Bandeja de solicitudes | Gestión de Laboratorios",
 };
-
-type Tipo = {
-  titulo: string;
-  descripcion: string;
-  icono: IconType;
-};
-
-const TIPOS: Tipo[] = [
-  {
-    titulo: "Compras",
-    descripcion: "Revisa, cotiza y aprueba las solicitudes de compra.",
-    icono: FiShoppingCart,
-  },
-  {
-    titulo: "Mantenimiento",
-    descripcion: "Convierte solicitudes en órdenes y da seguimiento.",
-    icono: FiTool,
-  },
-  {
-    titulo: "Descarte",
-    descripcion: "Revisa las solicitudes de baja y sus documentos.",
-    icono: FiTrash2,
-  },
-];
 
 export default async function SolicitudesPage() {
-  await requireModulo("solicitudes");
+  const perfil = await requireModulo("solicitudes");
+
+  if (perfil.rol !== "admin") redirect("/panel");
+
+  const { solicitudes, error } = await listarSolicitudes();
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-borde bg-tarjeta p-6 sm:p-8">
-        <div className="flex items-start gap-4">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-superficie-clara text-acento ring-1 ring-borde">
-            <FiInbox className="size-6" />
-          </span>
-          <div className="min-w-0">
-            <p className="etiqueta-tecnica text-[9px] text-acento">
-              Administración / Solicitudes
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-texto">
-              Bandeja de solicitudes
-            </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-tenue">
-              Aquí el administrador revisa, aprueba, devuelve o rechaza las
-              solicitudes que generan los usuarios.
-            </p>
-          </div>
+      <section className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="etiqueta-tecnica text-[9px] text-acento">
+            Administración / Solicitudes
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-texto">
+            Bandeja de solicitudes
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-tenue">
+            Revisa y aprueba las solicitudes de compra. Mantenimiento y descarte
+            se habilitarán más adelante.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/panel/solicitudes/compras/catalogo"
+            className="inline-flex items-center gap-2 rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+          >
+            <FiShoppingCart className="size-4" />
+            Catálogo de ítems
+          </Link>
+          <Link
+            href="/panel/configuracion/laboratorios"
+            className="inline-flex items-center gap-2 rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+          >
+            <FiMapPin className="size-4" />
+            Laboratorios
+          </Link>
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {TIPOS.map((tipo) => {
-          const Icono = tipo.icono;
-
-          return (
-            <div
-              key={tipo.titulo}
-              className="rounded-xl border border-borde bg-tarjeta p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex size-11 items-center justify-center rounded-lg bg-superficie-clara text-acento ring-1 ring-borde">
-                  <Icono className="size-5" />
-                </span>
-                <span className="etiqueta-tecnica rounded-md border border-borde bg-superficie-clara px-2 py-1 text-[9px] text-tenue">
-                  Pronto
-                </span>
-              </div>
-              <h2 className="mt-4 text-base font-semibold text-texto">
-                {tipo.titulo}
-              </h2>
-              <p className="mt-1 text-sm leading-6 text-tenue">
-                {tipo.descripcion}
-              </p>
-            </div>
-          );
-        })}
+      <section className="flex flex-wrap gap-2">
+        <span className="rounded-lg bg-superficie-azul px-3 py-2 text-sm font-semibold text-white">
+          Compras
+        </span>
+        <span className="rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm text-tenue">
+          Mantenimiento · Pronto
+        </span>
+        <span className="rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm text-tenue">
+          Descarte · Pronto
+        </span>
       </section>
 
-      <p className="text-sm text-tenue">
-        Mientras tanto, las cuentas se administran en{" "}
-        <Link
-          href="/panel/usuarios"
-          className="font-semibold text-acento transition hover:text-superficie-azul"
-        >
-          Usuarios
-        </Link>
-        .
-      </p>
+      {error && (
+        <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          No se pudieron cargar las solicitudes: {error}
+        </p>
+      )}
+
+      <BandejaCompras solicitudes={solicitudes} />
     </div>
   );
 }

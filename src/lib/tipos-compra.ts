@@ -1,0 +1,59 @@
+import type { EstadoCompra } from "./compras";
+
+export type LaboratorioGlobal = {
+  id: string;
+  codigo: string;
+  nombre: string;
+  ubicacion: string | null;
+  activo: boolean;
+};
+
+export type LaboratorioConUso = LaboratorioGlobal & { solicitudes: number };
+
+export type CategoriaCompra = {
+  id: string;
+  nombre: string;
+  activo: boolean;
+};
+
+export type CategoriaConUso = CategoriaCompra & { items: number };
+
+export type ItemCompra = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  unidad: string;
+  categoria_id: string | null;
+  imagen_path: string | null;
+  activo: boolean;
+  categoria: { id: string; nombre: string } | null;
+};
+
+export type ItemCatalogo = ItemCompra & { uso: number };
+
+export type LineaCompra = {
+  id: string;
+  item_id: string | null;
+  item_nombre: string;
+  item_unidad: string;
+  cantidad: number;
+  orden: number;
+};
+
+export type SolicitudCompra = {
+  id: string;
+  codigo: string;
+  laboratorio_id: string | null;
+  laboratorio_nombre: string;
+  justificacion: string;
+  estado: EstadoCompra;
+  comentario_admin: string | null;
+  solicitante_id: string;
+  revisado_por: string | null;
+  revisado_en: string | null;
+  creado_en: string;
+  actualizado_en: string;
+  lineas: LineaCompra[];
+  solicitante: { nombre: string; correo: string; area: string | null } | null;
+  revisor: { nombre: string } | null;
+};

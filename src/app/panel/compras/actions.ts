@@ -1,0 +1,260 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getPerfilActual } from "@/lib/auth";
+import {
+  CANTIDAD_MAXIMA,
+  JUSTIFICACION_MAXIMA,
+  JUSTIFICACION_MINIMA,
+  MAX_LINEAS,
+} from "@/lib/compras";
+import { leerTexto } from "@/lib/formularios";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { EstadoAccion } from "@/lib/types";
+
+type LineaEntrada = { item_id: string; cantidad: number };
+
+export type ResultadoSolicitud = EstadoAccion & { id?: string };
+
+async function exigirUsuario() {
+  const perfil = await getPerfilActual();
+
+  if (!perfil || !perfil.activo || perfil.rol !== "usuario") {
+    return null;
+  }
+
+  return perfil;
+}
+
+function leerLineas(formData: FormData) {
+  const items = formData.getAll("item_id").map((valor) => String(valor).trim());
+  const cantidades = formData
+    .getAll("cantidad")
+    .map((valor) => Number(String(valor).replace(",", ".")));
+
+  if (items.length !== cantidades.length) {
+    return { error: "Las líneas de la solicitud están incompletas." };
+  }
+
+  if (items.length === 0) {
+    return { error: "Agrega al menos un ítem a la solicitud." };
+  }
+
+  if (items.length > MAX_LINEAS) {
+    return { error: `Una solicitud no puede tener más de ${MAX_LINEAS} ítems.` };
+  }
+
+  const vistos = new Set<string>();
+  const lineas: LineaEntrada[] = [];
+
+  for (let indice = 0; indice < items.length; indice += 1) {
+    const itemId = items[indice];
+    const cantidad = cantidades[indice];
+
+    if (!itemId) {
+      return { error: "Selecciona un ítem en cada línea." };
+    }
+
+    if (vistos.has(itemId)) {
+      return { error: "No puedes repetir el mismo ítem en una solicitud." };
+    }
+
+    if (
+      !Number.isFinite(cantidad) ||
+      cantidad <= 0 ||
+      cantidad > CANTIDAD_MAXIMA
+    ) {
+      return {
+        error: `La cantidad debe ser mayor que cero y menor o igual a ${CANTIDAD_MAXIMA}.`,
+      };
+    }
+
+    vistos.add(itemId);
+    lineas.push({ item_id: itemId, cantidad });
+  }
+
+  return { lineas };
+}
+
+function validarJustificacion(valor: string) {
+  const justificacion = valor.trim();
+
+  if (justificacion.length < JUSTIFICACION_MINIMA) {
+    return {
+      error: `La justificación debe tener al menos ${JUSTIFICACION_MINIMA} caracteres.`,
+    };
+  }
+
+  if (justificacion.length > JUSTIFICACION_MAXIMA) {
+    return {
+      error: `La justificación no puede superar ${JUSTIFICACION_MAXIMA} caracteres.`,
+    };
+  }
+
+  return { justificacion };
+}
+
+function revalidar(id?: string) {
+  revalidatePath("/panel/compras");
+  revalidatePath("/panel/solicitudes");
+
+  if (id) revalidatePath(`/panel/compras/${id}`);
+}
+
+export async function crearSolicitudCompra(
+  _estado: EstadoAccion,
+  formData: FormData
+): Promise<ResultadoSolicitud> {
+  const perfil = await exigirUsuario();
+  if (!perfil) return { ok: false, error: "No autorizado." };
+
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
+  const justificacion = validarJustificacion(
+    leerTexto(formData, "justificacion")
+  );
+  const lineas = leerLineas(formData);
+
+  if (!laboratorioId) {
+    return { ok: false, error: "Selecciona un laboratorio." };
+  }
+
+  if (justificacion.error) return { ok: false, error: justificacion.error };
+  if (lineas.error) return { ok: false, error: lineas.error };
+
+  let creada: { id: string; codigo: string } | null = null;
+
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.rpc("crear_solicitud_compra", {
+      p_solicitante_id: perfil.id,
+      p_laboratorio_id: laboratorioId,
+      p_justificacion: justificacion.justificacion,
+      p_lineas: lineas.lineas,
+    });
+
+    if (error) return { ok: false, error: error.message };
+
+    creada = Array.isArray(data)
+      ? ((data[0] as { id: string; codigo: string } | undefined) ?? null)
+      : ((data as { id: string; codigo: string } | null) ?? null);
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo crear la solicitud.",
+    };
+  }
+
+  if (!creada) {
+    return { ok: false, error: "No se pudo crear la solicitud." };
+  }
+
+  revalidar(creada.id);
+  return {
+    ok: true,
+    mensaje: `Solicitud ${creada.codigo} creada.`,
+    id: creada.id,
+  };
+}
+
+export async function actualizarSolicitudCompra(
+  _estado: EstadoAccion,
+  formData: FormData
+): Promise<ResultadoSolicitud> {
+  const perfil = await exigirUsuario();
+  if (!perfil) return { ok: false, error: "No autorizado." };
+
+  const id = leerTexto(formData, "id");
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
+  const justificacion = validarJustificacion(
+    leerTexto(formData, "justificacion")
+  );
+  const lineas = leerLineas(formData);
+
+  if (!id) return { ok: false, error: "Solicitud inválida." };
+  if (!laboratorioId) {
+    return { ok: false, error: "Selecciona un laboratorio." };
+  }
+  if (justificacion.error) return { ok: false, error: justificacion.error };
+  if (lineas.error) return { ok: false, error: lineas.error };
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.rpc("actualizar_solicitud_compra", {
+      p_solicitud_id: id,
+      p_solicitante_id: perfil.id,
+      p_laboratorio_id: laboratorioId,
+      p_justificacion: justificacion.justificacion,
+      p_lineas: lineas.lineas,
+    });
+
+    if (error) return { ok: false, error: error.message };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar la solicitud.",
+    };
+  }
+
+  revalidar(id);
+  return {
+    ok: true,
+    mensaje: "Solicitud actualizada.",
+    id,
+  };
+}
+
+export async function cancelarSolicitudCompra(
+  id: string
+): Promise<EstadoAccion> {
+  const perfil = await exigirUsuario();
+  if (!perfil) return { ok: false, error: "No autorizado." };
+  if (!id) return { ok: false, error: "Solicitud inválida." };
+
+  try {
+    const supabase = createAdminClient();
+    const { data: actual, error: lecturaError } = await supabase
+      .from("solicitudes_compra")
+      .select("id, estado, solicitante_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (lecturaError) return { ok: false, error: lecturaError.message };
+    if (!actual || actual.solicitante_id !== perfil.id) {
+      return { ok: false, error: "La solicitud no existe o no te pertenece." };
+    }
+
+    if (actual.estado !== "pendiente" && actual.estado !== "devuelta") {
+      return {
+        ok: false,
+        error: "Solo puedes cancelar solicitudes pendientes o devueltas.",
+      };
+    }
+
+    const { error } = await supabase
+      .from("solicitudes_compra")
+      .update({
+        estado: "cancelada",
+        actualizado_en: new Date().toISOString(),
+      })
+      .eq("id", id);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidar(id);
+    return { ok: true, mensaje: "Solicitud cancelada." };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo cancelar la solicitud.",
+    };
+  }
+}

@@ -10,6 +10,7 @@ import {
   FiHome,
   FiInbox,
   FiLogOut,
+  FiMapPin,
   FiMenu,
   FiMonitor,
   FiShield,
@@ -110,6 +111,13 @@ export function PanelShell({
       label: "Trimestres",
       codigo: "TRI",
       icono: FiCalendar,
+    },
+    {
+      modulo: "configuracion-laboratorios",
+      href: "/panel/configuracion/laboratorios",
+      label: "Laboratorios",
+      codigo: "LAB",
+      icono: FiMapPin,
     },
   ];
 
