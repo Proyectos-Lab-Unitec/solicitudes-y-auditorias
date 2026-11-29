@@ -4,7 +4,7 @@ import { esRol } from "@/lib/roles";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Rol } from "@/lib/types";
 import { ListaUsuarios, type UsuarioAdmin } from "./lista-usuarios";
-import { NuevoUsuarioForm } from "./nuevo-usuario";
+import { NuevoUsuario } from "./nuevo-usuario";
 
 export const instant = false;
 
@@ -98,7 +98,7 @@ export default async function UsuariosPage({
         </p>
       )}
 
-      <NuevoUsuarioForm />
+      <NuevoUsuario />
 
       <ListaUsuarios
         usuarios={todos}

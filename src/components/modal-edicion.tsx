@@ -12,8 +12,11 @@ export function ModalEdicion({
   guardando,
   error,
   idTitulo,
+  accion,
   onClose,
   onGuardar,
+  textoGuardar = "Guardar cambios",
+  textoGuardando = "Guardando…",
   children,
 }: {
   titulo: string;
@@ -23,8 +26,12 @@ export function ModalEdicion({
   error: string;
   /** Id del `<h2>` para que el diálogo se anuncie con `aria-labelledby`. */
   idTitulo?: string;
+  /** Server action del formulario. Sustituye a `onGuardar`. */
+  accion?: (formData: FormData) => void;
   onClose: () => void;
-  onGuardar: (event: FormEvent<HTMLFormElement>) => void;
+  onGuardar?: (event: FormEvent<HTMLFormElement>) => void;
+  textoGuardar?: string;
+  textoGuardando?: string;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -75,7 +82,7 @@ export function ModalEdicion({
           </button>
         </div>
 
-        <form onSubmit={onGuardar} className="mt-5 space-y-4">
+        <form action={accion} onSubmit={onGuardar} className="mt-5 space-y-4">
           {children}
 
           {error && (
@@ -101,7 +108,7 @@ export function ModalEdicion({
               disabled={guardando}
               className="rounded-lg bg-superficie-azul px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {guardando ? "Guardando…" : "Guardar cambios"}
+              {guardando ? textoGuardando : textoGuardar}
             </button>
           </div>
         </form>
