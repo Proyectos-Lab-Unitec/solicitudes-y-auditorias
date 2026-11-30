@@ -30,6 +30,13 @@ export type ItemCompra = {
 
 export type ItemCatalogo = ItemCompra & { uso: number };
 
+export type ItemLineaCompra = {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+  imagen_path: string | null;
+};
+
 export type LineaCompra = {
   id: string;
   item_id: string | null;
@@ -37,6 +44,7 @@ export type LineaCompra = {
   cantidad: number;
   orden: number;
   es_libre: boolean;
+  item: ItemLineaCompra | null;
 };
 
 export type SolicitudCompra = {

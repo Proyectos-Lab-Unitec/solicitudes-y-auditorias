@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { FiArrowLeft } from "react-icons/fi";
 import { BadgeEstadoSolicitud } from "@/components/estado-solicitud";
+import { ItemsSolicitud } from "@/components/items-solicitud";
 import { requireModulo } from "@/lib/auth";
 import {
   contarItems,
-  formatearCantidad,
   formatearFechaHora,
 } from "@/lib/compras";
 import { obtenerSolicitud } from "@/lib/supabase/compras";
@@ -113,32 +113,7 @@ export default async function RevisionSolicitudPage({
       <section className="rounded-xl border border-borde bg-tarjeta p-5">
         <h2 className="text-base font-semibold text-texto">Ítems solicitados</h2>
 
-        <div className="mt-3 divide-y divide-borde">
-          {solicitud.lineas.map((linea) => (
-            <div
-              key={linea.id}
-              className="flex flex-wrap items-baseline justify-between gap-2 py-2.5"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-texto">
-                  {linea.item_nombre}
-                </p>
-                {linea.es_libre ? (
-                  <p className="text-xs text-tenue">
-                    Ítem no registrado en el catálogo
-                  </p>
-                ) : !linea.item_id ? (
-                  <p className="text-xs text-tenue">
-                    Ítem eliminado del catálogo
-                  </p>
-                ) : null}
-              </div>
-              <p className="text-sm font-semibold text-texto">
-                {formatearCantidad(linea.cantidad)}
-              </p>
-            </div>
-          ))}
-        </div>
+        <ItemsSolicitud lineas={solicitud.lineas} />
       </section>
 
       <section className="rounded-xl border border-borde bg-tarjeta p-5">

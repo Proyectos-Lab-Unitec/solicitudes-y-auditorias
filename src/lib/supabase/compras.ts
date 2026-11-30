@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ItemCompra, SolicitudCompra } from "@/lib/tipos-compra";
+import type { ItemCompra, ItemLineaCompra, SolicitudCompra } from "@/lib/tipos-compra";
 import { createAdminClient } from "./admin";
 
 const SELECT_SOLICITUD = `
@@ -22,7 +22,13 @@ const SELECT_SOLICITUD = `
     item_nombre,
     cantidad,
     orden,
-    es_libre
+    es_libre,
+    item:catalogo_compra(
+      id,
+      nombre,
+      descripcion,
+      imagen_path
+    )
   ),
   solicitante:perfiles!solicitudes_compra_solicitante_id_fkey(
     nombre,
@@ -37,8 +43,9 @@ type FilaSolicitud = Omit<
   "lineas" | "solicitante" | "revisor"
 > & {
   lineas: Array<
-    Omit<SolicitudCompra["lineas"][number], "cantidad"> & {
+    Omit<SolicitudCompra["lineas"][number], "cantidad" | "item"> & {
       cantidad: number | string;
+      item: ItemLineaCompra | ItemLineaCompra[] | null;
     }
   > | null;
   solicitante:
@@ -70,6 +77,7 @@ function normalizar(fila: FilaSolicitud): SolicitudCompra {
       .map((linea) => ({
         ...linea,
         cantidad: Number(linea.cantidad),
+        item: primero(linea.item),
       }))
       .sort((a, b) => a.orden - b.orden),
     solicitante: primero(fila.solicitante),

@@ -585,7 +585,7 @@ export function FormularioSolicitud({
         <div className="mt-3 grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-texto">
-              Laboratorio
+              Laboratorio para el que se solicitan los ítems
             </span>
             <select
               value={laboratorioId}
