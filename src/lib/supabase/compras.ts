@@ -23,6 +23,8 @@ const SELECT_SOLICITUD = `
     cantidad,
     orden,
     es_libre,
+    proveedor,
+    unidad,
     item:catalogo_compra(
       id,
       nombre,

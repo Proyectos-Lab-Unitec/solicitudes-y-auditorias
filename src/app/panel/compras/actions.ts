@@ -9,6 +9,8 @@ import {
   JUSTIFICACION_MINIMA,
   MAX_LINEAS,
   NOMBRE_ITEM_MAXIMO,
+  PROVEEDOR_MAXIMO,
+  UNIDAD_MAXIMA,
   normalizarComparacion,
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
@@ -19,14 +21,21 @@ type LineaEntrada = {
   item_id: string | null;
   nombre?: string;
   cantidad: number;
+  unidad: string | null;
+  proveedor: string | null;
 };
 
 export type ResultadoSolicitud = EstadoAccion & { id?: string };
 
-async function exigirUsuario() {
+/** Usuarios y administradores pueden crear solicitudes de compra. */
+async function exigirSolicitante() {
   const perfil = await getPerfilActual();
 
-  if (!perfil || !perfil.activo || perfil.rol !== "usuario") {
+  if (
+    !perfil ||
+    !perfil.activo ||
+    (perfil.rol !== "usuario" && perfil.rol !== "admin")
+  ) {
     return null;
   }
 
@@ -39,10 +48,18 @@ function leerLineas(formData: FormData) {
   const cantidades = formData
     .getAll("cantidad")
     .map((valor) => Number(String(valor).replace(",", ".")));
+  const unidades = formData
+    .getAll("unidad")
+    .map((valor) => String(valor).trim());
+  const proveedores = formData
+    .getAll("proveedor")
+    .map((valor) => String(valor).trim());
 
   if (
     items.length !== cantidades.length ||
-    items.length !== nombres.length
+    items.length !== nombres.length ||
+    items.length !== unidades.length ||
+    items.length !== proveedores.length
   ) {
     return { error: "Las líneas de la solicitud están incompletas." };
   }
@@ -62,10 +79,24 @@ function leerLineas(formData: FormData) {
     const itemId = items[indice];
     const nombre = nombres[indice];
     const cantidad = cantidades[indice];
+    const unidad = unidades[indice] || null;
+    const proveedor = proveedores[indice] || null;
 
     if (!nombre) {
       return {
         error: "Selecciona un ítem o escribe su nombre en cada línea.",
+      };
+    }
+
+    if (unidad && unidad.length > UNIDAD_MAXIMA) {
+      return {
+        error: `La unidad no puede superar ${UNIDAD_MAXIMA} caracteres.`,
+      };
+    }
+
+    if (proveedor && proveedor.length > PROVEEDOR_MAXIMO) {
+      return {
+        error: `El proveedor no puede superar ${PROVEEDOR_MAXIMO} caracteres.`,
       };
     }
 
@@ -98,8 +129,8 @@ function leerLineas(formData: FormData) {
     vistos.add(clave);
     lineas.push(
       itemId
-        ? { item_id: itemId, cantidad }
-        : { item_id: null, nombre, cantidad }
+        ? { item_id: itemId, cantidad, unidad, proveedor }
+        : { item_id: null, nombre, cantidad, unidad, proveedor }
     );
   }
 
@@ -135,7 +166,7 @@ export async function crearSolicitudCompra(
   _estado: EstadoAccion,
   formData: FormData
 ): Promise<ResultadoSolicitud> {
-  const perfil = await exigirUsuario();
+  const perfil = await exigirSolicitante();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
   const laboratorioId = leerTexto(formData, "laboratorio_id");
@@ -193,7 +224,7 @@ export async function actualizarSolicitudCompra(
   _estado: EstadoAccion,
   formData: FormData
 ): Promise<ResultadoSolicitud> {
-  const perfil = await exigirUsuario();
+  const perfil = await exigirSolicitante();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
   const id = leerTexto(formData, "id");
@@ -242,7 +273,7 @@ export async function actualizarSolicitudCompra(
 export async function cancelarSolicitudCompra(
   id: string
 ): Promise<EstadoAccion> {
-  const perfil = await exigirUsuario();
+  const perfil = await exigirSolicitante();
   if (!perfil) return { ok: false, error: "No autorizado." };
   if (!id) return { ok: false, error: "Solicitud inválida." };
 

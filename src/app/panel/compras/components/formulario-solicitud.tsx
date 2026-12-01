@@ -11,6 +11,8 @@ import {
   JUSTIFICACION_MAXIMA,
   JUSTIFICACION_MINIMA,
   NOMBRE_ITEM_MAXIMO,
+  PROVEEDOR_MAXIMO,
+  UNIDAD_MAXIMA,
   normalizarComparacion,
   urlImagenCompra,
 } from "@/lib/compras";
@@ -31,6 +33,8 @@ type LineaFormulario = {
   itemId: string;
   nombre: string;
   cantidad: string;
+  unidad: string;
+  proveedor: string;
 };
 
 type SolicitudInicial = {
@@ -41,17 +45,26 @@ type SolicitudInicial = {
     item_id: string | null;
     item_nombre: string;
     cantidad: number;
+    unidad: string | null;
+    proveedor: string | null;
   }>;
 };
 
 const INICIAL: EstadoAccion = { ok: false };
 
-function nuevaLinea(itemId: string, nombre: string): LineaFormulario {
+function nuevaLinea(
+  itemId: string,
+  nombre: string,
+  unidad = "",
+  proveedor = ""
+): LineaFormulario {
   return {
     key: crypto.randomUUID(),
     itemId,
     nombre,
     cantidad: "1",
+    unidad,
+    proveedor,
   };
 }
 
@@ -59,11 +72,15 @@ export function FormularioSolicitud({
   laboratorios,
   items,
   solicitud,
+  modo = "usuario",
 }: {
   laboratorios: LaboratorioGlobal[];
   items: ItemCompra[];
   solicitud?: SolicitudInicial;
+  /** El admin reutiliza el formulario desde la bandeja de solicitudes. */
+  modo?: "usuario" | "admin";
 }) {
+  const esAdmin = modo === "admin";
   const router = useRouter();
   const [laboratorioId, setLaboratorioId] = useState(
     solicitud?.laboratorio_id ?? ""
@@ -82,6 +99,8 @@ export function FormularioSolicitud({
         itemId: item?.id ?? "",
         nombre: item?.nombre ?? linea.item_nombre,
         cantidad: String(linea.cantidad),
+        unidad: item?.unidad ?? linea.unidad ?? "",
+        proveedor: item?.proveedor ?? linea.proveedor ?? "",
       };
     });
   });
@@ -129,6 +148,8 @@ export function FormularioSolicitud({
           [
             item.nombre,
             item.descripcion ?? "",
+            item.proveedor ?? "",
+            item.unidad ?? "",
             item.categoria?.nombre ?? "",
           ].join(" ")
         );
@@ -171,7 +192,12 @@ export function FormularioSolicitud({
     setError("");
     setLineas((actuales) => [
       ...actuales,
-      nuevaLinea(item.id, item.nombre),
+      nuevaLinea(
+        item.id,
+        item.nombre,
+        item.unidad ?? "",
+        item.proveedor ?? ""
+      ),
     ]);
   }
 
@@ -203,6 +229,22 @@ export function FormularioSolicitud({
     setLineas((actuales) =>
       actuales.map((linea) =>
         linea.key === key ? { ...linea, cantidad } : linea
+      )
+    );
+  }
+
+  function actualizarUnidad(key: string, unidad: string) {
+    setLineas((actuales) =>
+      actuales.map((linea) =>
+        linea.key === key ? { ...linea, unidad } : linea
+      )
+    );
+  }
+
+  function actualizarProveedor(key: string, proveedor: string) {
+    setLineas((actuales) =>
+      actuales.map((linea) =>
+        linea.key === key ? { ...linea, proveedor } : linea
       )
     );
   }
@@ -245,6 +287,20 @@ export function FormularioSolicitud({
         return;
       }
 
+      if (linea.unidad.trim().length > UNIDAD_MAXIMA) {
+        setError(
+          `La unidad no puede superar ${UNIDAD_MAXIMA} caracteres.`
+        );
+        return;
+      }
+
+      if (linea.proveedor.trim().length > PROVEEDOR_MAXIMO) {
+        setError(
+          `El proveedor no puede superar ${PROVEEDOR_MAXIMO} caracteres.`
+        );
+        return;
+      }
+
       const clave = normalizarComparacion(nombre);
 
       if (vistos.has(clave)) {
@@ -264,6 +320,8 @@ export function FormularioSolicitud({
       formData.append("item_id", linea.itemId);
       formData.append("nombre", linea.nombre);
       formData.append("cantidad", linea.cantidad);
+      formData.append("unidad", linea.unidad);
+      formData.append("proveedor", linea.proveedor);
     }
 
     setPendiente(true);
@@ -281,7 +339,12 @@ export function FormularioSolicitud({
       const id = resultado.id ?? solicitud?.id;
 
       if (!id) {
-        router.push("/panel/compras");
+        router.push(esAdmin ? "/panel/solicitudes" : "/panel/compras");
+        return;
+      }
+
+      if (esAdmin) {
+        router.push(`/panel/solicitudes/compras/${id}?creada=1`);
         return;
       }
 
@@ -339,7 +402,7 @@ export function FormularioSolicitud({
               En la solicitud
             </p>
             <p className="text-sm font-semibold text-texto">
-              {lineas.length} ítem(s) · {totalCantidad} unidad(es)
+              {lineas.length} ítem(s) · {totalCantidad} pieza(s)
             </p>
           </div>
         </div>
@@ -413,71 +476,133 @@ export function FormularioSolicitud({
               nuevo arriba.
             </p>
           ) : (
-            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            <div className="mt-2 space-y-2">
               {lineas.map((linea) => {
                 const item = items.find(
                   (fila) => fila.id === linea.itemId
                 );
                 const imagen = urlImagenCompra(item?.imagen_path);
+                const esLibre = !linea.itemId;
 
                 return (
                   <article
                     key={linea.key}
-                    className="flex gap-3 rounded-lg border border-borde bg-white p-3"
+                    className="rounded-lg border border-borde bg-white p-3"
                   >
-                    <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie-clara">
-                      {imagen ? (
-                        <Image
-                          src={imagen}
-                          alt={linea.nombre}
-                          width={96}
-                          height={96}
-                          unoptimized
-                          className="size-12 object-cover"
-                        />
-                      ) : (
-                        <FiPackage className="size-5 text-tenue" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-texto">
-                        {linea.nombre}
-                      </p>
-                      <p className="text-xs text-tenue">
-                        {item?.categoria?.nombre ?? "Ítem nuevo"}
-                      </p>
-
-                      <div className="mt-2 flex items-center gap-2">
-                        <label className="flex items-center gap-1 text-xs text-tenue">
-                          Cant.
-                          <input
-                            type="number"
-                            min={CANTIDAD_MINIMA}
-                            max={CANTIDAD_MAXIMA}
-                            step={1}
-                            value={linea.cantidad}
-                            onChange={(evento) =>
-                              actualizarCantidad(
-                                linea.key,
-                                evento.target.value
-                              )
-                            }
-                            disabled={pendiente}
-                            aria-label={`Cantidad de ${linea.nombre}`}
-                            className={`${CLASE_INPUT_SM} w-20`}
+                    <div className="flex gap-3">
+                      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie-clara">
+                        {imagen ? (
+                          <Image
+                            src={imagen}
+                            alt={linea.nombre}
+                            width={96}
+                            height={96}
+                            unoptimized
+                            className="size-12 object-cover"
                           />
-                        </label>
+                        ) : (
+                          <FiPackage className="size-5 text-tenue" />
+                        )}
+                      </div>
 
-                        <button
-                          type="button"
-                          onClick={() => quitarLinea(linea.key)}
-                          disabled={pendiente}
-                          aria-label={`Quitar ${linea.nombre}`}
-                          className="ml-auto rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 disabled:opacity-50"
-                        >
-                          <FiTrash2 className="size-3.5" />
-                        </button>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-texto">
+                              {linea.nombre}
+                            </p>
+                            <p className="text-xs text-tenue">
+                              {item?.categoria?.nombre ?? "Ítem nuevo"}
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => quitarLinea(linea.key)}
+                            disabled={pendiente}
+                            aria-label={`Quitar ${linea.nombre}`}
+                            className="shrink-0 rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 disabled:opacity-50"
+                          >
+                            <FiTrash2 className="size-3.5" />
+                          </button>
+                        </div>
+
+                        {!esLibre &&
+                          (item?.unidad || item?.proveedor) && (
+                            <p className="mt-1 text-xs text-tenue">
+                              {item?.unidad && (
+                                <span>Unidad: {item.unidad}</span>
+                              )}
+                              {item?.unidad && item?.proveedor && " · "}
+                              {item?.proveedor && (
+                                <span>Proveedor: {item.proveedor}</span>
+                              )}
+                            </p>
+                          )}
+
+                        <div className="mt-2 flex flex-wrap items-end gap-2">
+                          <label className="flex items-center gap-1 text-xs text-tenue">
+                            Cant.
+                            <input
+                              type="number"
+                              min={CANTIDAD_MINIMA}
+                              max={CANTIDAD_MAXIMA}
+                              step={1}
+                              value={linea.cantidad}
+                              onChange={(evento) =>
+                                actualizarCantidad(
+                                  linea.key,
+                                  evento.target.value
+                                )
+                              }
+                              disabled={pendiente}
+                              aria-label={`Cantidad de ${linea.nombre}`}
+                              className={`${CLASE_INPUT_SM} w-20`}
+                            />
+                          </label>
+
+                          {esLibre && (
+                            <>
+                              <label className="flex min-w-0 flex-1 items-center gap-1 text-xs text-tenue">
+                                Unidad
+                                <input
+                                  type="text"
+                                  value={linea.unidad}
+                                  onChange={(evento) =>
+                                    actualizarUnidad(
+                                      linea.key,
+                                      evento.target.value
+                                    )
+                                  }
+                                  maxLength={UNIDAD_MAXIMA}
+                                  disabled={pendiente}
+                                  placeholder="Opcional (litros)"
+                                  aria-label={`Unidad de ${linea.nombre}`}
+                                  className={`${CLASE_INPUT_SM} min-w-0 flex-1`}
+                                />
+                              </label>
+
+                              <label className="flex min-w-0 flex-1 items-center gap-1 text-xs text-tenue">
+                                Proveedor
+                                <input
+                                  type="text"
+                                  value={linea.proveedor}
+                                  onChange={(evento) =>
+                                    actualizarProveedor(
+                                      linea.key,
+                                      evento.target.value
+                                    )
+                                  }
+                                  maxLength={PROVEEDOR_MAXIMO}
+                                  disabled={pendiente}
+                                  placeholder="Opcional"
+                                  aria-label={`Proveedor de ${linea.nombre}`}
+                                  className={`${CLASE_INPUT_SM} min-w-0 flex-1`}
+                                />
+                              </label>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </article>
@@ -506,7 +631,7 @@ export function FormularioSolicitud({
             </p>
           ) : (
             <div className="mt-2 max-h-80 overflow-y-auto pr-1">
-              <div className="grid gap-2 sm:grid-cols-2">
+              <div className="space-y-2">
                 {itemsFiltrados.map((item) => {
                   const imagen = urlImagenCompra(item.imagen_path);
                   const agregado = lineas.some(
@@ -543,6 +668,17 @@ export function FormularioSolicitud({
                         {item.descripcion && (
                           <p className="mt-1 line-clamp-2 text-xs leading-5 text-tenue">
                             {item.descripcion}
+                          </p>
+                        )}
+                        {(item.unidad || item.proveedor) && (
+                          <p className="mt-1 text-xs text-tenue">
+                            {item.unidad && (
+                              <span>Unidad: {item.unidad}</span>
+                            )}
+                            {item.unidad && item.proveedor && " · "}
+                            {item.proveedor && (
+                              <span>Proveedor: {item.proveedor}</span>
+                            )}
                           </p>
                         )}
                       </div>
@@ -643,7 +779,11 @@ export function FormularioSolicitud({
       <div className="flex flex-wrap items-center justify-end gap-2">
         <Link
           href={
-            solicitud ? `/panel/compras/${solicitud.id}` : "/panel/compras"
+            esAdmin
+              ? "/panel/solicitudes"
+              : solicitud
+                ? `/panel/compras/${solicitud.id}`
+                : "/panel/compras"
           }
           className="rounded-lg border border-borde bg-white px-4 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara"
         >

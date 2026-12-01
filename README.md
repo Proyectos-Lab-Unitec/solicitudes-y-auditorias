@@ -82,6 +82,9 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0013_laboratorios_globales.sql` | catálogo global de laboratorios para los módulos distintos de cómputo |
 | `0014_catalogo_compra.sql` | categorías, catálogo de ítems, imágenes y RLS |
 | `0015_solicitudes_compra.sql` | cabecera, líneas, RPC transaccionales y RLS |
+| `0016_compras_cantidad_entera.sql` | cantidades enteras y sin unidad obligatoria |
+| `0017_compras_items_libres.sql` | ítems libres escritos por el usuario |
+| `0018_compras_proveedor_unidad.sql` | proveedor y unidad opcional; admin crea solicitudes |
 | `0016_compras_cantidad_entera.sql` | quita la unidad y exige cantidades enteras |
 | `0017_compras_items_libres.sql` | permite ítems escritos a mano y los distingue con `es_libre` |
 
@@ -156,8 +159,8 @@ En compras, `authenticated` solo recibe `SELECT`. Crear y editar solicitudes pas
 por las funciones `crear_solicitud_compra` y `actualizar_solicitud_compra`, que
 son transaccionales y solo las ejecuta `service_role` desde Server Actions. Así
 no se pueden crear cabeceras sin líneas ni falsear estados por REST. Las tablas
-de solicitudes guardan snapshots de laboratorio e ítem para que el borrado
-físico del catálogo no rompa el historial.
+de solicitudes guardan snapshots de laboratorio, ítem, proveedor y unidad para
+que el borrado físico del catálogo no rompa el historial.
 
 ### Cómo agregar una tabla nueva
 
@@ -272,6 +275,7 @@ El registro también valida el dominio en el navegador con
 | `/panel` | Panel con módulos y estado de la cuenta |
 | `/panel/usuarios` | CRUD de usuarios (solo admin) |
 | `/panel/solicitudes` | Bandeja de aprobación de compras (solo admin) |
+| `/panel/solicitudes/compras/nueva` | Nueva solicitud creada por el admin |
 | `/panel/solicitudes/compras/[id]` | Revisión de una solicitud de compra (solo admin) |
 | `/panel/solicitudes/compras/catalogo` | Catálogo de ítems de compra (solo admin) |
 | `/panel/solicitudes/compras/catalogo/categorias` | Gestión de categorías (solo admin) |
@@ -293,26 +297,33 @@ El registro también valida el dominio en el navegador con
 
 1. El `usuario` entra a `/panel/compras` y crea una solicitud con laboratorio,
    justificación y **varias líneas** de ítem + cantidad.
-2. La solicitud nace `pendiente`. Puede editarla o cancelarla mientras esté
-   `pendiente` o `devuelta`.
-3. El `admin` la revisa en `/panel/solicitudes` y puede **aprobar, devolver o
+2. El `admin` también puede crearla desde `/panel/solicitudes`; la solicitud
+   queda registrada a su nombre y aparece en la misma bandeja.
+3. La solicitud nace `pendiente`. El usuario puede editarla o cancelarla
+   mientras esté `pendiente` o `devuelta`.
+4. El `admin` la revisa en `/panel/solicitudes` y puede **aprobar, devolver o
    rechazar** con comentario. Al devolverla, el usuario la corrige y vuelve a
    `pendiente`.
-4. El `consultor` ve todas las solicitudes en solo lectura.
+5. El `consultor` ve todas las solicitudes en solo lectura.
 
 El catálogo de ítems se administra en `/panel/solicitudes/compras/catalogo`.
-Cada ítem tiene nombre, descripción, categoría opcional e imagen. Las cantidades
-son números enteros porque los ítems son piezas individuales (computadoras,
-monitores, etc.). Al crear o editar un ítem se puede escribir una categoría
-nueva: se crea en `categorias_compra` y queda disponible para futuros ítems. Las
-imágenes se comprimen en el navegador a 1200 px y WebP antes de subirlas al
-bucket `catalogo-compra` (máximo 2 MB).
+Cada ítem tiene nombre, descripción, proveedor opcional, unidad opcional,
+categoría opcional e imagen. Las cantidades son números enteros porque los
+ítems son piezas individuales (computadoras, monitores, etc.); la unidad es una
+métrica libre que puede quedar vacía (por ejemplo, una carretilla) o indicar
+"litros" para un vaso de precipitados. Al crear o editar un ítem se puede
+escribir una categoría nueva: se crea en `categorias_compra` y queda disponible
+para futuros ítems. Las categorías se pueden renombrar, activar, desactivar o
+eliminar desde `/panel/solicitudes/compras/catalogo/categorias`. Las imágenes
+se comprimen en el navegador a 1200 px y WebP antes de subirlas al bucket
+`catalogo-compra` (máximo 2 MB).
 
 En una misma solicitud se pueden mezclar ítems del catálogo e ítems escritos a
 mano. Si el usuario escribe un nombre y no selecciona una sugerencia, la línea
 se guarda como ítem libre (`item_id = null`, `es_libre = true`) con el texto
-tal como se escribió. Así el catálogo no bloquea compras de cosas que todavía
-no están registradas.
+tal como se escribió, y el formulario permite indicar su unidad y proveedor
+opcionales. Así el catálogo no bloquea compras de cosas que todavía no están
+registradas.
 
 Los laboratorios de compras viven en la tabla global `laboratorios`, separada de
 `labs_computo`. Compras, 5S, seguridad, mantenimiento y descarte comparten esa

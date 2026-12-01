@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FiPlus, FiTag } from "react-icons/fi";
+import { FiEdit2, FiPlus, FiTag } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
+import { ModalEdicion } from "@/components/modal-edicion";
 import { CLASE_INPUT_SM } from "@/lib/estilos";
 import type { CategoriaConUso } from "@/lib/tipos-compra";
 import {
@@ -104,6 +105,7 @@ function FilaCategoria({ categoria }: { categoria: CategoriaConUso }) {
   const router = useRouter();
   const [nombre, setNombre] = useState(categoria.nombre);
   const [error, setError] = useState("");
+  const [editando, setEditando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [pendiente, startTransition] = useTransition();
 
@@ -121,6 +123,7 @@ function FilaCategoria({ categoria }: { categoria: CategoriaConUso }) {
         return;
       }
 
+      setEditando(false);
       router.refresh();
     });
   }
@@ -166,28 +169,12 @@ function FilaCategoria({ categoria }: { categoria: CategoriaConUso }) {
           <FiTag className="size-4" />
         </span>
 
-        <form
-          onSubmit={guardarNombre}
-          className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center"
-        >
-          <input
-            type="text"
-            value={nombre}
-            onChange={(evento) => setNombre(evento.target.value)}
-            maxLength={40}
-            required
-            disabled={pendiente}
-            aria-label={`Nombre de la categoría ${categoria.nombre}`}
-            className={`flex-1 ${CLASE_INPUT_SM}`}
-          />
-          <button
-            type="submit"
-            disabled={pendiente || nombre.trim() === categoria.nombre}
-            className="rounded-lg border border-borde bg-white px-3 py-2 text-xs font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto disabled:opacity-50"
-          >
-            Guardar
-          </button>
-        </form>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-texto">
+            {categoria.nombre}
+          </p>
+          <p className="text-xs text-tenue">{categoria.items} ítem(s)</p>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span
@@ -199,9 +186,18 @@ function FilaCategoria({ categoria }: { categoria: CategoriaConUso }) {
           >
             {categoria.activo ? "Activa" : "Inactiva"}
           </span>
-          <span className="text-xs text-tenue">
-            {categoria.items} ítem(s)
-          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setError("");
+              setNombre(categoria.nombre);
+              setEditando(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-borde bg-white px-2.5 py-1.5 text-xs font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+          >
+            <FiEdit2 className="size-3.5" />
+            Editar
+          </button>
 
           <button
             type="button"
@@ -225,7 +221,44 @@ function FilaCategoria({ categoria }: { categoria: CategoriaConUso }) {
         </div>
       </div>
 
-      {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && !editando && (
+        <p className="mt-2 text-xs text-red-600">{error}</p>
+      )}
+
+      {editando && (
+        <ModalEdicion
+          titulo="Editar categoría"
+          etiqueta="Catálogo / Categorías"
+          descripcion="El nuevo nombre se aplicará a todos los ítems de la categoría."
+          guardando={pendiente}
+          error={error}
+          idTitulo={`editar-categoria-${categoria.id}`}
+          onClose={() => {
+            if (!pendiente) {
+              setEditando(false);
+              setError("");
+              setNombre(categoria.nombre);
+            }
+          }}
+          onGuardar={guardarNombre}
+          textoGuardar="Guardar cambios"
+        >
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-texto">
+              Nombre
+            </span>
+            <input
+              type="text"
+              value={nombre}
+              onChange={(evento) => setNombre(evento.target.value)}
+              maxLength={40}
+              required
+              disabled={pendiente}
+              className={CLASE_INPUT_SM}
+            />
+          </label>
+        </ModalEdicion>
+      )}
 
       <ModalConfirmacion
         abierto={confirmando}

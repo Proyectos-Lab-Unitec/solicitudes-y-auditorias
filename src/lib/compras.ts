@@ -33,6 +33,8 @@ export const JUSTIFICACION_MAXIMA = 1000;
 export const NOMBRE_ITEM_MAXIMO = 120;
 export const DESCRIPCION_ITEM_MAXIMO = 500;
 export const CATEGORIA_MAXIMA = 40;
+export const PROVEEDOR_MAXIMO = 120;
+export const UNIDAD_MAXIMA = 40;
 export const MAX_LINEAS = 100;
 
 export function esEstadoCompra(valor: string): valor is EstadoCompra {
@@ -55,6 +57,17 @@ export function formatearCantidad(valor: number) {
   return new Intl.NumberFormat("es-SV", {
     maximumFractionDigits: 0,
   }).format(valor);
+}
+
+/** Cantidad con su métrica opcional, por ejemplo "5 litros" o "1". */
+export function formatearCantidadUnidad(
+  cantidad: number,
+  unidad: string | null | undefined
+) {
+  const etiqueta = unidad?.trim();
+  return etiqueta
+    ? `${formatearCantidad(cantidad)} ${etiqueta}`
+    : formatearCantidad(cantidad);
 }
 
 export function formatearFecha(valor: string | null) {

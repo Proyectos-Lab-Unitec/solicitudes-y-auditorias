@@ -1,11 +1,11 @@
 import Image from "next/image";
 import { FiPackage } from "react-icons/fi";
-import { formatearCantidad, urlImagenCompra } from "@/lib/compras";
+import { formatearCantidadUnidad, urlImagenCompra } from "@/lib/compras";
 import type { LineaCompra } from "@/lib/tipos-compra";
 
 export function ItemsSolicitud({ lineas }: { lineas: LineaCompra[] }) {
   return (
-    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+    <div className="mt-3 space-y-2">
       {lineas.map((linea) => {
         const imagen = urlImagenCompra(linea.item?.imagen_path);
 
@@ -46,10 +46,19 @@ export function ItemsSolicitud({ lineas }: { lineas: LineaCompra[] }) {
                   {linea.item.descripcion}
                 </p>
               ) : null}
+              {(linea.unidad || linea.proveedor) && (
+                <p className="mt-0.5 text-xs text-tenue">
+                  {linea.unidad && <span>Unidad: {linea.unidad}</span>}
+                  {linea.unidad && linea.proveedor && " · "}
+                  {linea.proveedor && (
+                    <span>Proveedor: {linea.proveedor}</span>
+                  )}
+                </p>
+              )}
             </div>
 
             <p className="shrink-0 self-start rounded-md bg-superficie-clara px-2 py-1 text-sm font-semibold text-texto">
-              {formatearCantidad(linea.cantidad)}
+              {formatearCantidadUnidad(linea.cantidad, linea.unidad)}
             </p>
           </article>
         );

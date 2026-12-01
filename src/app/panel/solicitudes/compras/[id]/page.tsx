@@ -19,13 +19,16 @@ export const metadata = {
 
 export default async function RevisionSolicitudPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ creada?: string }>;
 }) {
   const perfil = await requireModulo("solicitudes");
   if (perfil.rol !== "admin") redirect("/panel");
 
   const { id } = await params;
+  const avisos = await searchParams;
   const { solicitud, error } = await obtenerSolicitud(id);
 
   if (error || !solicitud) notFound();
@@ -39,6 +42,12 @@ export default async function RevisionSolicitudPage({
         <FiArrowLeft className="size-4" />
         Volver a la bandeja
       </Link>
+
+      {avisos.creada && (
+        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          Solicitud creada correctamente.
+        </p>
+      )}
 
       <section className="rounded-xl border border-borde bg-tarjeta p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">

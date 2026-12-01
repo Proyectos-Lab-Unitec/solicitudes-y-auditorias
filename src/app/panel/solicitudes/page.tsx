@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FiMapPin, FiShoppingCart } from "react-icons/fi";
+import { FiMapPin, FiPlus, FiShoppingCart } from "react-icons/fi";
 import { requireModulo } from "@/lib/auth";
 import { listarSolicitudes } from "@/lib/supabase/compras";
 import { BandejaCompras } from "./components/bandeja-compras";
@@ -35,6 +35,13 @@ export default async function SolicitudesPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <Link
+            href="/panel/solicitudes/compras/nueva"
+            className="inline-flex items-center gap-2 rounded-lg bg-superficie-azul px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-acento"
+          >
+            <FiPlus className="size-4" />
+            Nueva solicitud
+          </Link>
           <Link
             href="/panel/solicitudes/compras/catalogo"
             className="inline-flex items-center gap-2 rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"

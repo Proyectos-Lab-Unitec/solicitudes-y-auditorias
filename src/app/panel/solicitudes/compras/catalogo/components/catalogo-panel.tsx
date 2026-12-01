@@ -37,6 +37,8 @@ export function CatalogoPanel({
       const texto = [
         item.nombre,
         item.descripcion ?? "",
+        item.proveedor ?? "",
+        item.unidad ?? "",
         item.categoria?.nombre ?? "",
       ]
         .join(" ")
@@ -149,16 +151,16 @@ export function CatalogoPanel({
           </p>
         </section>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="space-y-3">
           {filtrados.map((item) => {
             const imagen = urlImagenCompra(item.imagen_path);
 
             return (
               <article
                 key={item.id}
-                className="flex flex-col rounded-xl border border-borde bg-tarjeta p-4"
+                className="flex flex-col gap-3 rounded-xl border border-borde bg-tarjeta p-4 sm:flex-row sm:items-start"
               >
-                <div className="flex items-start gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
                   <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie-clara">
                     {imagen ? (
                       <Image
@@ -193,19 +195,30 @@ export function CatalogoPanel({
                     <h2 className="mt-1 text-sm font-semibold text-texto">
                       {item.nombre}
                     </h2>
-                    <p className="text-xs text-tenue">
+
+                    {(item.unidad || item.proveedor) && (
+                      <p className="text-xs text-tenue">
+                        {item.unidad && <span>Unidad: {item.unidad}</span>}
+                        {item.unidad && item.proveedor && " · "}
+                        {item.proveedor && (
+                          <span>Proveedor: {item.proveedor}</span>
+                        )}
+                      </p>
+                    )}
+
+                    {item.descripcion && (
+                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-tenue">
+                        {item.descripcion}
+                      </p>
+                    )}
+
+                    <p className="mt-1 text-xs text-tenue">
                       {item.uso} solicitud(es)
                     </p>
                   </div>
                 </div>
 
-                {item.descripcion && (
-                  <p className="mt-3 line-clamp-2 text-sm leading-6 text-tenue">
-                    {item.descripcion}
-                  </p>
-                )}
-
-                <div className="mt-auto border-t border-borde pt-3">
+                <div className="shrink-0 border-t border-borde pt-3 sm:border-t-0 sm:border-l sm:pl-3 sm:pt-0">
                   <AccionesItem
                     item={item}
                     uso={item.uso}

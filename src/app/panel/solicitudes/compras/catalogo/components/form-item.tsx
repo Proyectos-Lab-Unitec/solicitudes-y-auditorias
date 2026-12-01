@@ -4,6 +4,8 @@ import { useState } from "react";
 import { ModalEdicion } from "@/components/modal-edicion";
 import {
   NOMBRE_ITEM_MAXIMO,
+  PROVEEDOR_MAXIMO,
+  UNIDAD_MAXIMA,
   normalizarComparacion,
   urlImagenCompra,
 } from "@/lib/compras";
@@ -117,6 +119,41 @@ export function FormItem({
           className={CLASE_INPUT}
         />
       </label>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-texto">
+            Proveedor (opcional)
+          </span>
+          <input
+            name="proveedor"
+            type="text"
+            maxLength={PROVEEDOR_MAXIMO}
+            defaultValue={item?.proveedor ?? ""}
+            disabled={pendiente}
+            placeholder="Ej. Distribuidora XYZ"
+            className={CLASE_INPUT}
+          />
+        </label>
+
+        <label className="block">
+          <span className="mb-1.5 block text-sm font-medium text-texto">
+            Unidad (opcional)
+          </span>
+          <input
+            name="unidad"
+            type="text"
+            maxLength={UNIDAD_MAXIMA}
+            defaultValue={item?.unidad ?? ""}
+            disabled={pendiente}
+            placeholder="Ej. litros, cajas, unidades"
+            className={CLASE_INPUT}
+          />
+          <span className="mt-1 block text-xs text-tenue">
+            Déjala vacía si el ítem solo se cuenta por piezas.
+          </span>
+        </label>
+      </div>
 
       <SelectorCategoria
         categorias={categorias}

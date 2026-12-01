@@ -40,7 +40,7 @@ export default async function EditarSolicitudPage({
     supabase
       .from("catalogo_compra")
       .select(
-        "id, nombre, descripcion, categoria_id, imagen_path, activo, categoria:categorias_compra(id, nombre)"
+        "id, nombre, descripcion, proveedor, unidad, categoria_id, imagen_path, activo, categoria:categorias_compra(id, nombre)"
       )
       .eq("activo", true)
       .order("nombre"),
@@ -90,6 +90,8 @@ export default async function EditarSolicitudPage({
             item_id: linea.item_id,
             item_nombre: linea.item_nombre,
             cantidad: linea.cantidad,
+            unidad: linea.unidad,
+            proveedor: linea.proveedor,
           })),
         }}
       />

@@ -8,7 +8,7 @@ import {
   ESTADOS_COMPRA,
   ETIQUETA_ESTADO_COMPRA,
   contarItems,
-  formatearCantidad,
+  formatearCantidadUnidad,
   formatearFecha,
   puedeCancelarSolicitud,
   puedeEditarSolicitud,
@@ -177,7 +177,7 @@ export function ListaSolicitudes({
                   >
                     <span className="min-w-0 truncate">{linea.item_nombre}</span>
                     <span className="shrink-0 text-tenue">
-                      {formatearCantidad(linea.cantidad)}
+                      {formatearCantidadUnidad(linea.cantidad, linea.unidad)}
                     </span>
                   </li>
                 ))}
