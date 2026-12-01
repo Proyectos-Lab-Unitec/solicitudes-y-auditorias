@@ -31,7 +31,6 @@ export type CorreoEnviado = {
   tipo: "notificacion" | "confirmacion" | "manual";
   destinatario: string;
   asunto: string;
-  adjunto: boolean;
   estado: "enviado" | "error";
   error: string | null;
   creado_en: string;

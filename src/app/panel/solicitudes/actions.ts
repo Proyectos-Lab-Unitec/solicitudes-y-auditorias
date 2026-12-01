@@ -8,10 +8,8 @@ import {
   NOMBRE_ITEM_MAXIMO,
   PROVEEDOR_MAXIMO,
   UNIDAD_MAXIMA,
-  esCorreo,
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
-import { enviarSolicitudManual } from "@/lib/notificaciones-compra";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EstadoAccion } from "@/lib/types";
 
@@ -156,28 +154,6 @@ export async function eliminarSolicitudCompra(
           : "No se pudo eliminar la solicitud.",
     };
   }
-}
-
-export async function enviarSolicitudCorreo(
-  _estado: EstadoAccion,
-  formData: FormData
-): Promise<EstadoAccion> {
-  const admin = await exigirAdmin();
-  if (!admin) return { ok: false, error: "No autorizado." };
-
-  const id = leerTexto(formData, "id");
-  const correo = leerTexto(formData, "correo").toLowerCase();
-
-  if (!id) return { ok: false, error: "Solicitud inválida." };
-  if (!esCorreo(correo)) {
-    return { ok: false, error: "Escribe un correo válido." };
-  }
-
-  const resultado = await enviarSolicitudManual(id, correo);
-
-  if (resultado.ok) revalidarSolicitudes(id);
-
-  return resultado;
 }
 
 // ---------------------------------------------------------------------------

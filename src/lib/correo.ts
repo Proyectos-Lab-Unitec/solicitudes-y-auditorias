@@ -8,8 +8,7 @@ import type { EstadoAccion } from "./types";
  *
  * Es el mismo mecanismo del proyecto de Asistencias: un POST al trigger HTTP
  * del flujo con `{ destinatario, asunto, cuerpo }`. El flujo resuelve el SMTP.
- * Opcionalmente se agrega `adjuntos` con archivos en base64; el flujo debe
- * mapear ese campo a la acción "Enviar un correo" para incluirlos.
+ * No se envían adjuntos: el formulario Word se descarga desde la app.
  *
  * La URL vive solo en el servidor (`POWER_AUTOMATE_URL`, sin prefijo
  * NEXT_PUBLIC_) y nunca se expone al navegador.
@@ -17,11 +16,6 @@ import type { EstadoAccion } from "./types";
 
 /** Power Automate puede tardar en arrancar el flujo en frío. */
 const TIEMPO_MAXIMO_MS = 20_000;
-
-export type AdjuntoCorreo = {
-  nombre: string;
-  contenidoBase64: string;
-};
 
 function urlPowerAutomate() {
   return (process.env.POWER_AUTOMATE_URL ?? "").trim();
@@ -42,12 +36,10 @@ export async function enviarPorPowerAutomate({
   destinatario,
   asunto,
   cuerpo,
-  adjuntos,
 }: {
   destinatario: string;
   asunto: string;
   cuerpo: string;
-  adjuntos?: AdjuntoCorreo[];
 }): Promise<EstadoAccion> {
   const url = urlPowerAutomate();
 
@@ -63,15 +55,11 @@ export async function enviarPorPowerAutomate({
     return { ok: false, error: "El correo del destinatario no es válido." };
   }
 
-  const payload: Record<string, unknown> = {
+  const payload = {
     destinatario: destinatario.trim(),
     asunto: asunto.slice(0, ASUNTO_CORREO_MAXIMO),
     cuerpo,
   };
-
-  if (adjuntos && adjuntos.length > 0) {
-    payload.adjuntos = adjuntos;
-  }
 
   let respuesta: Response;
 

@@ -396,21 +396,18 @@ el nombre del ítem aunque el catálogo cambie o se elimine.
   encabezado UNITEC, el correlativo, solicitante, laboratorio, justificación,
   la tabla de ítems con proveedor y unidad, el estado y los espacios de firma.
 - Al crear una solicitud se envía automáticamente:
-  - una **notificación** con el Word adjunto a todos los correos activos de
+  - una **notificación** del aviso a todos los correos activos de
     `/panel/configuracion/correos`;
-  - una **confirmación** con el Word adjunto al correo del solicitante.
-- El admin puede reenviarla manualmente a cualquier correo desde el detalle; el
-  modal solo pide el destinatario.
+  - una **confirmación** al correo del solicitante.
+- Los correos son solo avisos: **no llevan adjuntos**. El formulario Word se
+  descarga desde el detalle de la solicitud.
 - Cada envío queda en `correos_solicitud` y se muestra en el detalle del admin.
 - El formulario Word se genera en el servidor con `docx`; el logo va embebido,
   así que el documento no depende de archivos externos.
 
 El envío usa `POWER_AUTOMATE_URL` con el payload
-`{ destinatario, asunto, cuerpo, adjuntos? }`. `adjuntos` es un arreglo de
-`{ nombre, contenidoBase64 }`. Para que el correo incluya el Word, la acción
-"Enviar un correo (V2)" del flujo debe mapear `nombre` a `name` y
-`contenidoBase64` a `contentBytes`. Si el flujo no se actualiza, el correo llega
-sin adjunto pero con el resumen en HTML.
+`{ destinatario, asunto, cuerpo }`, el mismo contrato que ya usa el proyecto de
+Asistencias. No hay que modificar el flujo de Power Automate.
 
 ### Flujo de auditorías de cómputo
 
@@ -544,9 +541,6 @@ npm run db:rls
 
 ### Power Automate
 
-- Actualizar el flujo para mapear `adjuntos` en la acción "Enviar un correo
-  (V2)" y que el Word llegue adjunto. Mientras no se actualice, el correo se
-  envía con el resumen en HTML pero sin archivo.
 - Migrar el proveedor a Microsoft Graph más adelante sin cambiar las pantallas
   ni el contrato de `enviarPorPowerAutomate`.
 

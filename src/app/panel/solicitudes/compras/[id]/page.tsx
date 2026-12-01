@@ -12,11 +12,10 @@ import {
 import { createAdminClient } from "@/lib/supabase/admin";
 import { obtenerSolicitud } from "@/lib/supabase/compras";
 import type { CorreoEnviado } from "@/lib/tipos-compra";
-import { EnviarSolicitud } from "../../components/enviar-solicitud";
 import { RevisionSolicitud } from "../../components/revision-solicitud";
 
 export const instant = false;
-/** Margen para el envío manual desde el modal. */
+/** Margen para el envío automático de la notificación. */
 export const maxDuration = 60;
 
 export const metadata = {
@@ -42,9 +41,7 @@ export default async function RevisionSolicitudPage({
   const supabase = createAdminClient();
   const { data: correosData } = await supabase
     .from("correos_solicitud")
-    .select(
-      "id, tipo, destinatario, asunto, adjunto, estado, error, creado_en"
-    )
+    .select("id, tipo, destinatario, asunto, estado, error, creado_en")
     .eq("solicitud_id", solicitud.id)
     .order("creado_en", { ascending: false });
 
@@ -85,16 +82,13 @@ export default async function RevisionSolicitudPage({
           </div>
 
           <div className="flex flex-col items-end gap-2">
-            <div className="flex flex-wrap justify-end gap-2">
-              <a
-                href={`/api/solicitudes/${solicitud.id}/documento`}
-                className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
-              >
-                <FiDownload className="size-4" />
-                Descargar Word
-              </a>
-              <EnviarSolicitud id={solicitud.id} codigo={solicitud.codigo} />
-            </div>
+            <a
+              href={`/api/solicitudes/${solicitud.id}/documento`}
+              className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+            >
+              <FiDownload className="size-4" />
+              Descargar Word
+            </a>
 
             <RevisionSolicitud id={solicitud.id} estado={solicitud.estado} />
           </div>
@@ -205,11 +199,6 @@ export default async function RevisionSolicitudPage({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {correo.adjunto && (
-                    <span className="rounded-md bg-superficie-clara px-1.5 py-0.5 text-[10px] font-medium text-tenue ring-1 ring-inset ring-borde">
-                      Word adjunto
-                    </span>
-                  )}
                   <span
                     className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase ring-1 ring-inset ${
                       correo.estado === "enviado"
