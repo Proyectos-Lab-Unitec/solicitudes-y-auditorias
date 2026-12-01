@@ -85,8 +85,6 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0016_compras_cantidad_entera.sql` | cantidades enteras y sin unidad obligatoria |
 | `0017_compras_items_libres.sql` | ítems libres escritos por el usuario |
 | `0018_compras_proveedor_unidad.sql` | proveedor y unidad opcional; admin crea solicitudes |
-| `0016_compras_cantidad_entera.sql` | quita la unidad y exige cantidades enteras |
-| `0017_compras_items_libres.sql` | permite ítems escritos a mano y los distingue con `es_libre` |
 
 En local:
 
@@ -98,11 +96,59 @@ supabase migration up
 En producción:
 
 ```bash
+supabase link --project-ref <ref>
 supabase db push
 ```
 
 La cuenta se crea **inactiva** (`activo = false`) hasta que el administrador la
 apruebe.
+
+## Despliegue en Netlify
+
+El repo incluye `netlify.toml` con Node 22. Netlify detecta Next.js 16 con su
+adaptador OpenNext, así que no hay que declarar plugins.
+
+1. Importa el repositorio en Netlify.
+2. Configura estas variables en **Production** y **Deploy previews**:
+
+   | Variable | Valor |
+   | --- | --- |
+   | `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` |
+   | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key del proyecto |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service role key (solo servidor) |
+   | `NEXT_PUBLIC_DOMINIO_INSTITUCIONAL` | `unitec.edu` |
+
+   Las variables `NEXT_PUBLIC_*` se incrustan en el build: si cambian, hay que
+   volver a desplegar.
+
+3. En Supabase → **Authentication → URL Configuration**:
+   - **Site URL**: la URL del sitio en Netlify.
+   - **Redirect URLs**: `https://<sitio>.netlify.app/**` y, para desarrollo,
+     `http://localhost:3000/**`.
+
+4. Aplica las migraciones con `supabase db push` antes del primer despliegue.
+5. Crea el primer administrador (ver abajo).
+
+### Primer administrador
+
+El registro público siempre crea cuentas inactivas, así que el primer `admin`
+se crea a mano:
+
+1. En Supabase → **Authentication → Users → Add user**, crea el correo con
+   contraseña y marca **Auto Confirm User**.
+2. En el SQL Editor:
+
+   ```sql
+   update public.perfiles
+   set rol = 'admin', activo = true
+   where correo = 'tu-correo@unitec.edu';
+   ```
+
+3. Inicia sesión en la app y desde `/panel/usuarios` crea al resto de cuentas
+   (la acción de administración ya confirma el correo y activa el perfil).
+
+Si el registro por correo no entrega mensajes (el SMTP gratuito de Supabase es
+limitado), usa el CRUD de usuarios para dar de alta a las cuentas.
 
 ## Seguridad de la base (RLS)
 

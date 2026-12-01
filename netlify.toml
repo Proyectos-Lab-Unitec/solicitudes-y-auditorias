@@ -1,0 +1,12 @@
+# Configuración de despliegue en Netlify.
+#
+# Netlify detecta Next.js automáticamente con su adaptador OpenNext; no hace
+# falta declarar el plugin. Solo fijamos la versión de Node y el comando.
+
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"
