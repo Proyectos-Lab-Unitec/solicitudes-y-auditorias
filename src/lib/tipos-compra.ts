@@ -1,4 +1,5 @@
 import type { EstadoCompra } from "./compras";
+import type { Rol } from "./types";
 
 export type LaboratorioGlobal = {
   id: string;
@@ -17,6 +18,24 @@ export type CategoriaCompra = {
 };
 
 export type CategoriaConUso = CategoriaCompra & { items: number };
+
+export type CorreoCompra = {
+  id: string;
+  correo: string;
+  activo: boolean;
+  creado_en: string;
+};
+
+export type CorreoEnviado = {
+  id: string;
+  tipo: "notificacion" | "confirmacion" | "manual";
+  destinatario: string;
+  asunto: string;
+  adjunto: boolean;
+  estado: "enviado" | "error";
+  error: string | null;
+  creado_en: string;
+};
 
 export type ItemCompra = {
   id: string;
@@ -65,6 +84,11 @@ export type SolicitudCompra = {
   creado_en: string;
   actualizado_en: string;
   lineas: LineaCompra[];
-  solicitante: { nombre: string; correo: string; area: string | null } | null;
+  solicitante: {
+    nombre: string;
+    correo: string;
+    area: string | null;
+    rol: Rol;
+  } | null;
   revisor: { nombre: string } | null;
 };

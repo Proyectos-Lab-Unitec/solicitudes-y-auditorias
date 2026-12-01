@@ -4,6 +4,7 @@ import {
   FiCalendar,
   FiCheckSquare,
   FiInbox,
+  FiMail,
   FiMapPin,
   FiMonitor,
   FiShield,
@@ -126,6 +127,16 @@ const TARJETAS: Tarjeta[] = [
     descripcion:
       "Administra el catálogo global de laboratorios para los demás módulos.",
     icono: FiMapPin,
+    listo: true,
+  },
+  {
+    modulo: "configuracion-correos",
+    codigo: "MAIL",
+    href: "/panel/configuracion/correos",
+    titulo: "Correos de notificación",
+    descripcion:
+      "Define quiénes reciben un correo cada vez que se crea una solicitud de compra.",
+    icono: FiMail,
     listo: true,
   },
 ];

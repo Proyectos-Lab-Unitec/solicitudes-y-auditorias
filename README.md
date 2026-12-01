@@ -52,12 +52,18 @@ NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 NEXT_PUBLIC_DOMINIO_INSTITUCIONAL=unitec.edu
 SUPABASE_SERVICE_ROLE_KEY=
+POWER_AUTOMATE_URL=
 ```
 
 - Las variables `NEXT_PUBLIC_*` se inlinean en el build: deben existir antes de
   `npm run build`.
-- `SUPABASE_SERVICE_ROLE_KEY` es **solo de servidor**. Se usará para el CRUD de
-  usuarios y tareas administrativas.
+- `SUPABASE_SERVICE_ROLE_KEY` es **solo de servidor**. Se usa para el CRUD de
+  usuarios, las solicitudes y las tareas administrativas.
+- `POWER_AUTOMATE_URL` es **solo de servidor**. Si falta, la app funciona pero
+  no envía correos.
+- En desarrollo no se envían correos aunque haya URL: el envío solo se activa
+  con `NODE_ENV=production` o con `CORREOS_PERMITIR_LOCAL=true` para pruebas
+  controladas con un flujo o un servidor simulado.
 - Sin las variables públicas, la pantalla de login funciona pero avisa que
   falta configurar Supabase.
 
@@ -85,6 +91,7 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0016_compras_cantidad_entera.sql` | cantidades enteras y sin unidad obligatoria |
 | `0017_compras_items_libres.sql` | ítems libres escritos por el usuario |
 | `0018_compras_proveedor_unidad.sql` | proveedor y unidad opcional; admin crea solicitudes |
+| `0019_correos_compra.sql` | destinatarios de notificación e historial de envíos |
 
 En local:
 
@@ -116,6 +123,7 @@ adaptador OpenNext, así que no hay que declarar plugins.
    | `NEXT_PUBLIC_SUPABASE_URL` | `https://<ref>.supabase.co` |
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key del proyecto |
    | `SUPABASE_SERVICE_ROLE_KEY` | service role key (solo servidor) |
+   | `POWER_AUTOMATE_URL` | URL del trigger HTTP del flujo de correo (solo servidor) |
    | `NEXT_PUBLIC_DOMINIO_INSTITUCIONAL` | `unitec.edu` |
 
    Las variables `NEXT_PUBLIC_*` se incrustan en el build: si cambian, hay que
@@ -330,6 +338,8 @@ El registro también valida el dominio en el navegador con
 | `/panel/compras/[id]` | Detalle de la solicitud (dueño o consultor) |
 | `/panel/compras/[id]/editar` | Editar una solicitud pendiente o devuelta (dueño) |
 | `/panel/configuracion/laboratorios` | Catálogo global de laboratorios (solo admin) |
+| `/panel/configuracion/correos` | Destinatarios de las notificaciones de compras (solo admin) |
+| `/api/solicitudes/[id]/documento` | Descarga del formulario Word de una solicitud |
 | `/panel/mantenimiento` | Solicitudes de mantenimiento (usuario) |
 | `/panel/descarte` | Solicitudes de descarte (usuario) |
 | `/panel/auditorias/5s` | Auditorías 5S (admin y consultor) |
@@ -378,6 +388,29 @@ lista; las auditorías de cómputo conservan sus cinco laboratorios propios.
 Tanto los ítems como los laboratorios se pueden **desactivar** (borrado lógico)
 o **eliminar** (borrado físico). Las solicitudes guardan snapshots para conservar
 el nombre del ítem aunque el catálogo cambie o se elimine.
+
+#### Documento y correos
+
+- Cada solicitud se puede descargar en **Word** desde su detalle (dueño, admin
+  y consultor) en `/api/solicitudes/[id]/documento`. El archivo incluye el
+  encabezado UNITEC, el correlativo, solicitante, laboratorio, justificación,
+  la tabla de ítems con proveedor y unidad, el estado y los espacios de firma.
+- Al crear una solicitud se envía automáticamente:
+  - una **notificación** con el Word adjunto a todos los correos activos de
+    `/panel/configuracion/correos`;
+  - una **confirmación** con el Word adjunto al correo del solicitante.
+- El admin puede reenviarla manualmente a cualquier correo desde el detalle; el
+  modal solo pide el destinatario.
+- Cada envío queda en `correos_solicitud` y se muestra en el detalle del admin.
+- El formulario Word se genera en el servidor con `docx`; el logo va embebido,
+  así que el documento no depende de archivos externos.
+
+El envío usa `POWER_AUTOMATE_URL` con el payload
+`{ destinatario, asunto, cuerpo, adjuntos? }`. `adjuntos` es un arreglo de
+`{ nombre, contenidoBase64 }`. Para que el correo incluya el Word, la acción
+"Enviar un correo (V2)" del flujo debe mapear `nombre` a `name` y
+`contenidoBase64` a `contentBytes`. Si el flujo no se actualiza, el correo llega
+sin adjunto pero con el resumen en HTML.
 
 ### Flujo de auditorías de cómputo
 
@@ -509,17 +542,13 @@ npm run db:rls
 
 ## Pendientes
 
-### Correo con Power Automate
+### Power Automate
 
-La URL de Power Automate ya existe, pero el envío todavía no está implementado.
-Cuando se retome:
-
-- Agregar `POWER_AUTOMATE_URL` al entorno (nunca versionar la URL real).
-- Crear la tabla `correos_solicitud` para registrar destinatarios, asunto,
-  estado y error.
-- Agregar un modal con **Para** y **CC** editables antes de cada envío.
-- Enviar desde un Server Action con timeout y registrar el resultado.
-- Migrar el proveedor a Microsoft Graph más adelante sin cambiar las pantallas.
+- Actualizar el flujo para mapear `adjuntos` en la acción "Enviar un correo
+  (V2)" y que el Word llegue adjunto. Mientras no se actualice, el correo se
+  envía con el resumen en HTML pero sin archivo.
+- Migrar el proveedor a Microsoft Graph más adelante sin cambiar las pantallas
+  ni el contrato de `enviarPorPowerAutomate`.
 
 ## Estado
 
@@ -530,6 +559,8 @@ Cuando se retome:
 - [x] CRUD de usuarios (crear, rol, activar/desactivar, eliminar)
 - [x] Catálogo global de laboratorios
 - [x] Módulo de solicitudes de compra (multi-ítem, catálogo, categorías e imágenes)
+- [x] Formulario Word de la solicitud y descarga desde el detalle
+- [x] Notificación automática por correo y configuración de destinatarios
 - [ ] Módulo de mantenimiento
 - [ ] Módulo de descarte
 - [ ] Auditorías 5S

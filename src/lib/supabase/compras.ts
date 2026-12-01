@@ -35,7 +35,8 @@ const SELECT_SOLICITUD = `
   solicitante:perfiles!solicitudes_compra_solicitante_id_fkey(
     nombre,
     correo,
-    area
+    area,
+    rol
   ),
   revisor:perfiles!solicitudes_compra_revisado_por_fkey(nombre)
 `;

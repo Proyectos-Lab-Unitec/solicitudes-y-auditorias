@@ -17,7 +17,8 @@ export type Modulo =
   | "auditorias-seguridad"
   | "auditorias-computo"
   | "configuracion-trimestres"
-  | "configuracion-laboratorios";
+  | "configuracion-laboratorios"
+  | "configuracion-correos";
 
 export const ETIQUETA_ROL: Record<Rol, string> = {
   admin: "Administrador",
@@ -50,6 +51,7 @@ export const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
     "auditorias-computo",
     "configuracion-trimestres",
     "configuracion-laboratorios",
+    "configuracion-correos",
   ],
   usuario: ["compras", "mantenimiento", "descarte"],
   checklist: ["auditorias-computo", "configuracion-trimestres"],

@@ -1,17 +1,23 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { FiArrowLeft } from "react-icons/fi";
+import { FiArrowLeft, FiDownload } from "react-icons/fi";
 import { BadgeEstadoSolicitud } from "@/components/estado-solicitud";
 import { ItemsSolicitud } from "@/components/items-solicitud";
 import { requireModulo } from "@/lib/auth";
 import {
+  ETIQUETA_TIPO_CORREO,
   contarItems,
   formatearFechaHora,
 } from "@/lib/compras";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { obtenerSolicitud } from "@/lib/supabase/compras";
+import type { CorreoEnviado } from "@/lib/tipos-compra";
+import { EnviarSolicitud } from "../../components/enviar-solicitud";
 import { RevisionSolicitud } from "../../components/revision-solicitud";
 
 export const instant = false;
+/** Margen para el envío manual desde el modal. */
+export const maxDuration = 60;
 
 export const metadata = {
   title: "Revisar solicitud de compra | Gestión de Laboratorios",
@@ -32,6 +38,17 @@ export default async function RevisionSolicitudPage({
   const { solicitud, error } = await obtenerSolicitud(id);
 
   if (error || !solicitud) notFound();
+
+  const supabase = createAdminClient();
+  const { data: correosData } = await supabase
+    .from("correos_solicitud")
+    .select(
+      "id, tipo, destinatario, asunto, adjunto, estado, error, creado_en"
+    )
+    .eq("solicitud_id", solicitud.id)
+    .order("creado_en", { ascending: false });
+
+  const correos = (correosData ?? []) as CorreoEnviado[];
 
   return (
     <div className="space-y-5">
@@ -67,7 +84,20 @@ export default async function RevisionSolicitudPage({
             </p>
           </div>
 
-          <RevisionSolicitud id={solicitud.id} estado={solicitud.estado} />
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
+              <a
+                href={`/api/solicitudes/${solicitud.id}/documento`}
+                className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+              >
+                <FiDownload className="size-4" />
+                Descargar Word
+              </a>
+              <EnviarSolicitud id={solicitud.id} codigo={solicitud.codigo} />
+            </div>
+
+            <RevisionSolicitud id={solicitud.id} estado={solicitud.estado} />
+          </div>
         </div>
 
         <dl className="mt-5 grid gap-4 border-t border-borde pt-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -142,6 +172,59 @@ export default async function RevisionSolicitudPage({
           </p>
         </section>
       )}
+
+      <section className="rounded-xl border border-borde bg-tarjeta p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-texto">Correos</h2>
+          <p className="text-xs text-tenue">{correos.length} envío(s)</p>
+        </div>
+
+        {correos.length === 0 ? (
+          <p className="mt-2 text-sm text-tenue">
+            Todavía no se ha enviado ningún correo. La notificación automática
+            se registra al crear la solicitud.
+          </p>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {correos.map((correo) => (
+              <article
+                key={correo.id}
+                className="flex flex-col gap-2 rounded-lg border border-borde bg-white p-3 sm:flex-row sm:items-center"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-texto">
+                    {correo.destinatario}
+                  </p>
+                  <p className="text-xs text-tenue">
+                    {ETIQUETA_TIPO_CORREO[correo.tipo]} ·{" "}
+                    {formatearFechaHora(correo.creado_en)}
+                  </p>
+                  {correo.estado === "error" && correo.error && (
+                    <p className="mt-1 text-xs text-red-600">{correo.error}</p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {correo.adjunto && (
+                    <span className="rounded-md bg-superficie-clara px-1.5 py-0.5 text-[10px] font-medium text-tenue ring-1 ring-inset ring-borde">
+                      Word adjunto
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase ring-1 ring-inset ${
+                      correo.estado === "enviado"
+                        ? "bg-green-50 text-green-700 ring-green-100"
+                        : "bg-red-50 text-red-700 ring-red-100"
+                    }`}
+                  >
+                    {correo.estado === "enviado" ? "Enviado" : "Error"}
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -9,6 +9,8 @@ import type { LaboratorioGlobal } from "@/lib/tipos-compra";
 import { FormularioSolicitud } from "../../../compras/components/formulario-solicitud";
 
 export const instant = false;
+/** Margen para el envío de correos después de crear la solicitud. */
+export const maxDuration = 60;
 
 export const metadata = {
   title: "Nueva solicitud de compra | Gestión de Laboratorios",

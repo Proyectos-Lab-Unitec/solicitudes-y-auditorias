@@ -36,6 +36,24 @@ export const CATEGORIA_MAXIMA = 40;
 export const PROVEEDOR_MAXIMO = 120;
 export const UNIDAD_MAXIMA = 40;
 export const MAX_LINEAS = 100;
+export const CORREOS_MAXIMOS = 50;
+export const ASUNTO_CORREO_MAXIMO = 180;
+
+/** Formato básico de correo, compartido por formularios y Server Actions. */
+export const RE_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function esCorreo(valor: string) {
+  return RE_CORREO.test(valor.trim());
+}
+
+export const ETIQUETA_TIPO_CORREO: Record<
+  "notificacion" | "confirmacion" | "manual",
+  string
+> = {
+  notificacion: "Notificación",
+  confirmacion: "Confirmación",
+  manual: "Envío manual",
+};
 
 export function esEstadoCompra(valor: string): valor is EstadoCompra {
   return (ESTADOS_COMPRA as readonly string[]).includes(valor);

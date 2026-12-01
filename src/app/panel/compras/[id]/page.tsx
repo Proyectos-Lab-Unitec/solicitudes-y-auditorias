@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FiArrowLeft } from "react-icons/fi";
+import { FiArrowLeft, FiDownload } from "react-icons/fi";
 import { BadgeEstadoSolicitud } from "@/components/estado-solicitud";
 import { ItemsSolicitud } from "@/components/items-solicitud";
 import { requireModulo } from "@/lib/auth";
@@ -86,21 +86,25 @@ export default async function DetalleSolicitudPage({
             </p>
           </div>
 
-          {(puedeEditar || puedeCancelar) && (
-            <div className="flex flex-wrap items-center gap-2">
-              {puedeEditar && (
-                <Link
-                  href={`/panel/compras/${solicitud.id}/editar`}
-                  className="rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
-                >
-                  Editar
-                </Link>
-              )}
-              {puedeCancelar && (
-                <BotonCancelarSolicitud id={solicitud.id} />
-              )}
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={`/api/solicitudes/${solicitud.id}/documento`}
+              className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+            >
+              <FiDownload className="size-4" />
+              Descargar Word
+            </a>
+
+            {puedeEditar && (
+              <Link
+                href={`/panel/compras/${solicitud.id}/editar`}
+                className="rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+              >
+                Editar
+              </Link>
+            )}
+            {puedeCancelar && <BotonCancelarSolicitud id={solicitud.id} />}
+          </div>
         </div>
 
         <dl className="mt-5 grid gap-4 border-t border-borde pt-4 sm:grid-cols-2 lg:grid-cols-4">

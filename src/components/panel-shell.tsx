@@ -10,6 +10,7 @@ import {
   FiHome,
   FiInbox,
   FiLogOut,
+  FiMail,
   FiMapPin,
   FiMenu,
   FiMonitor,
@@ -118,6 +119,13 @@ export function PanelShell({
       label: "Laboratorios",
       codigo: "LAB",
       icono: FiMapPin,
+    },
+    {
+      modulo: "configuracion-correos",
+      href: "/panel/configuracion/correos",
+      label: "Correos",
+      codigo: "MAIL",
+      icono: FiMail,
     },
   ];
 

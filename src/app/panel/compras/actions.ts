@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { getPerfilActual } from "@/lib/auth";
 import {
   CANTIDAD_MAXIMA,
@@ -14,6 +15,7 @@ import {
   normalizarComparacion,
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
+import { notificarSolicitudCreada } from "@/lib/notificaciones-compra";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EstadoAccion } from "@/lib/types";
 
@@ -213,6 +215,10 @@ export async function crearSolicitudCompra(
   }
 
   revalidar(creada.id);
+
+  // La respuesta sale de inmediato; el correo se envía después.
+  after(() => notificarSolicitudCreada(creada.id));
+
   return {
     ok: true,
     mensaje: `Solicitud ${creada.codigo} creada.`,
