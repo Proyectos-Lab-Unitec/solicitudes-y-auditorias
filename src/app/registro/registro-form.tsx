@@ -6,6 +6,7 @@ import { createClient, supabaseConfigurado } from "@/lib/supabase/client";
 import { CLASE_INPUT } from "@/lib/estilos";
 import {
   DOMINIO_INSTITUCIONAL,
+  DOMINIOS_INSTITUCIONALES_TEXTO,
   esCorreoInstitucional,
 } from "@/lib/constantes";
 import { conTimeout } from "@/lib/tiempo";
@@ -32,7 +33,7 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
     }
 
     if (!esCorreoInstitucional(correo)) {
-      setError(`Usa un correo institucional @${DOMINIO_INSTITUCIONAL}.`);
+      setError(`Usa un correo institucional (${DOMINIOS_INSTITUCIONALES_TEXTO}).`);
       return;
     }
 

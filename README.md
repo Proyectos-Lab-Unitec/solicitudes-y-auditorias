@@ -50,7 +50,7 @@ Abre `http://localhost:3000`.
 ```dotenv
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
-NEXT_PUBLIC_DOMINIO_INSTITUCIONAL=unitec.edu
+NEXT_PUBLIC_DOMINIO_INSTITUCIONAL=unitec.edu,unitec.edu.hn
 SUPABASE_SERVICE_ROLE_KEY=
 POWER_AUTOMATE_URL=
 ```
@@ -124,7 +124,7 @@ adaptador OpenNext, así que no hay que declarar plugins.
    | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key del proyecto |
    | `SUPABASE_SERVICE_ROLE_KEY` | service role key (solo servidor) |
    | `POWER_AUTOMATE_URL` | URL del trigger HTTP del flujo de correo (solo servidor) |
-   | `NEXT_PUBLIC_DOMINIO_INSTITUCIONAL` | `unitec.edu` |
+   | `NEXT_PUBLIC_DOMINIO_INSTITUCIONAL` | dominios extra; por defecto `unitec.edu` y `unitec.edu.hn` |
 
    Las variables `NEXT_PUBLIC_*` se incrustan en el build: si cambian, hay que
    volver a desplegar.
@@ -313,11 +313,13 @@ Requiere `SUPABASE_SERVICE_ROLE_KEY` en el servidor, porque el CRUD bypassa RLS.
 
 - **Auth → Providers → Email**: habilitado.
 - **Auth → Settings → Confirm email**: activado.
-- **Auth → Settings → Allowed email domains**: agregar el dominio
-  institucional como segunda barrera.
+- **Auth → Settings → Allowed email domains**: agregar los dominios
+  institucionales (`unitec.edu` y `unitec.edu.hn`) como segunda barrera.
 
-El registro también valida el dominio en el navegador con
-`NEXT_PUBLIC_DOMINIO_INSTITUCIONAL`.
+El registro valida el dominio en el navegador y en las acciones del servidor.
+Por defecto se aceptan `unitec.edu` y `unitec.edu.hn`;
+`NEXT_PUBLIC_DOMINIO_INSTITUCIONAL` solo agrega dominios extra (separados por
+coma).
 
 ## Rutas actuales
 
