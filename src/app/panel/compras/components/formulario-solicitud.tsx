@@ -1,13 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { FiCheck, FiPackage, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiCheck, FiPlus, FiShoppingCart } from "react-icons/fi";
 import {
   CANTIDAD_MAXIMA,
   CANTIDAD_MINIMA,
+  ITEMS_POR_PAGINA,
   JUSTIFICACION_MAXIMA,
   JUSTIFICACION_MINIMA,
   NOMBRE_ITEM_MAXIMO,
@@ -22,20 +22,19 @@ import {
   CLASE_INPUT_SM,
 } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
-import type { ItemCompra, LaboratorioGlobal } from "@/lib/tipos-compra";
+import type {
+  ItemCompra,
+  LaboratorioGlobal,
+  LineaFormularioCompra,
+} from "@/lib/tipos-compra";
+import { VistaPreviaImagen } from "@/components/vista-previa-imagen";
+import { Paginacion } from "@/components/paginacion";
 import {
   actualizarSolicitudCompra,
   crearSolicitudCompra,
 } from "../actions";
-
-type LineaFormulario = {
-  key: string;
-  itemId: string;
-  nombre: string;
-  cantidad: string;
-  unidad: string;
-  proveedor: string;
-};
+import { ModalCarrito } from "./modal-carrito";
+import { ModalItemLibre, type DatosItemLibre } from "./modal-item-libre";
 
 type SolicitudInicial = {
   id: string;
@@ -55,14 +54,15 @@ const INICIAL: EstadoAccion = { ok: false };
 function nuevaLinea(
   itemId: string,
   nombre: string,
+  cantidad = "1",
   unidad = "",
   proveedor = ""
-): LineaFormulario {
+): LineaFormularioCompra {
   return {
     key: crypto.randomUUID(),
     itemId,
     nombre,
-    cantidad: "1",
+    cantidad,
     unidad,
     proveedor,
   };
@@ -88,7 +88,7 @@ export function FormularioSolicitud({
   const [justificacion, setJustificacion] = useState(
     solicitud?.justificacion ?? ""
   );
-  const [lineas, setLineas] = useState<LineaFormulario[]>(() => {
+  const [lineas, setLineas] = useState<LineaFormularioCompra[]>(() => {
     if (!solicitud?.lineas.length) return [];
 
     return solicitud.lineas.map((linea) => {
@@ -106,6 +106,10 @@ export function FormularioSolicitud({
   });
   const [busqueda, setBusqueda] = useState("");
   const [categoriaFiltro, setCategoriaFiltro] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [carritoAbierto, setCarritoAbierto] = useState(false);
+  const [errorCarrito, setErrorCarrito] = useState("");
+  const [itemLibre, setItemLibre] = useState<string | null>(null);
   const [pendiente, setPendiente] = useState(false);
   const [error, setError] = useState("");
 
@@ -166,6 +170,17 @@ export function FormularioSolicitud({
       });
   }, [items, busqueda, categoriaFiltro]);
 
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(itemsFiltrados.length / ITEMS_POR_PAGINA)
+  );
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const inicioPagina = (paginaActual - 1) * ITEMS_POR_PAGINA;
+  const itemsPagina = itemsFiltrados.slice(
+    inicioPagina,
+    inicioPagina + ITEMS_POR_PAGINA
+  );
+
   const textoBusqueda = busqueda.trim();
   const textoNormalizado = normalizarComparacion(textoBusqueda);
   const itemExacto = textoNormalizado
@@ -186,6 +201,15 @@ export function FormularioSolicitud({
 
   const hayFiltros = Boolean(textoBusqueda || categoriaFiltro);
 
+  const totalCantidad = lineas.reduce(
+    (total, linea) => total + (Number(linea.cantidad) || 0),
+    0
+  );
+
+  const laboratorioSeleccionado = laboratorios.find(
+    (laboratorio) => laboratorio.id === laboratorioId
+  );
+
   function agregarItem(item: ItemCompra) {
     if (lineas.some((linea) => linea.itemId === item.id)) return;
 
@@ -195,13 +219,14 @@ export function FormularioSolicitud({
       nuevaLinea(
         item.id,
         item.nombre,
+        "1",
         item.unidad ?? "",
         item.proveedor ?? ""
       ),
     ]);
   }
 
-  function agregarLibre() {
+  function abrirItemLibre() {
     const nombre = textoBusqueda;
 
     if (nombre.length < 2) {
@@ -215,17 +240,45 @@ export function FormularioSolicitud({
     }
 
     setError("");
-    setLineas((actuales) => [...actuales, nuevaLinea("", nombre)]);
+    setItemLibre(nombre);
+  }
+
+  function agregarItemLibre(datos: DatosItemLibre): string | null {
+    const clave = normalizarComparacion(datos.nombre);
+
+    if (lineas.some((linea) => normalizarComparacion(linea.nombre) === clave)) {
+      return "Ese ítem ya está en la solicitud.";
+    }
+
+    if (items.some((item) => normalizarComparacion(item.nombre) === clave)) {
+      return "Ese ítem ya existe en el catálogo. Agrégalo desde la tabla.";
+    }
+
+    setError("");
+    setLineas((actuales) => [
+      ...actuales,
+      nuevaLinea(
+        "",
+        datos.nombre,
+        datos.cantidad,
+        datos.unidad,
+        datos.proveedor
+      ),
+    ]);
     setBusqueda("");
+    setPagina(1);
+    setItemLibre(null);
+
+    return null;
   }
 
   function quitarLinea(key: string) {
-    setLineas((actuales) =>
-      actuales.filter((linea) => linea.key !== key)
-    );
+    setErrorCarrito("");
+    setLineas((actuales) => actuales.filter((linea) => linea.key !== key));
   }
 
   function actualizarCantidad(key: string, cantidad: string) {
+    setErrorCarrito("");
     setLineas((actuales) =>
       actuales.map((linea) =>
         linea.key === key ? { ...linea, cantidad } : linea
@@ -252,6 +305,7 @@ export function FormularioSolicitud({
   function limpiarFiltros() {
     setBusqueda("");
     setCategoriaFiltro("");
+    setPagina(1);
   }
 
   async function enviar(event: React.FormEvent<HTMLFormElement>) {
@@ -284,6 +338,21 @@ export function FormularioSolicitud({
         setError(
           `El nombre del ítem no puede superar ${NOMBRE_ITEM_MAXIMO} caracteres.`
         );
+        return;
+      }
+
+      const cantidad = Number(linea.cantidad);
+
+      if (
+        !Number.isInteger(cantidad) ||
+        cantidad < CANTIDAD_MINIMA ||
+        cantidad > CANTIDAD_MAXIMA
+      ) {
+        setError("");
+        setErrorCarrito(
+          `La cantidad de "${nombre}" debe ser un número entero entre ${CANTIDAD_MINIMA} y ${CANTIDAD_MAXIMA}.`
+        );
+        setCarritoAbierto(true);
         return;
       }
 
@@ -364,443 +433,412 @@ export function FormularioSolicitud({
     }
   }
 
-  const laboratorioSeleccionado = laboratorios.find(
-    (laboratorio) => laboratorio.id === laboratorioId
-  );
-
-  const totalCantidad = lineas.reduce(
-    (total, linea) => total + (Number(linea.cantidad) || 0),
-    0
-  );
-
   return (
-    <form onSubmit={enviar} className="space-y-4">
-      {laboratorios.length === 0 && (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          No hay laboratorios activos. Pide al administrador que cree uno en
-          Configuración / Laboratorios.
-        </p>
-      )}
-
-      <section className="rounded-xl border border-borde bg-tarjeta p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="etiqueta-tecnica text-[9px] text-acento">
-              Ítems solicitados
-            </p>
-            <h2 className="mt-1 text-base font-semibold text-texto">
-              ¿Qué necesitas?
-            </h2>
-            <p className="text-sm text-tenue">
-              Busca en el catálogo o escribe un ítem que todavía no esté
-              registrado.
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-borde bg-superficie-clara px-3 py-2 text-right">
-            <p className="etiqueta-tecnica text-[9px] text-tenue">
-              En la solicitud
-            </p>
-            <p className="text-sm font-semibold text-texto">
-              {lineas.length} ítem(s) · {totalCantidad} pieza(s)
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-col gap-2 rounded-lg border border-borde bg-superficie-clara p-3 sm:flex-row">
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(evento) => setBusqueda(evento.target.value)}
-            placeholder="Buscar por nombre, descripción o categoría"
-            aria-label="Buscar ítems del catálogo"
-            disabled={pendiente}
-            maxLength={NOMBRE_ITEM_MAXIMO}
-            className={`flex-1 ${CLASE_INPUT_SM}`}
-          />
-
-          <select
-            value={categoriaFiltro}
-            onChange={(evento) => setCategoriaFiltro(evento.target.value)}
-            aria-label="Filtrar ítems por categoría"
-            disabled={pendiente}
-            className={`${CLASE_INPUT_SM} sm:w-56`}
-          >
-            <option value="">Todas las categorías</option>
-            {categorias.map((categoria) => (
-              <option key={categoria.id} value={categoria.id}>
-                {categoria.nombre}
-              </option>
-            ))}
-            {haySinCategoria && (
-              <option value="sin-categoria">Sin categoría</option>
-            )}
-          </select>
-
-          {hayFiltros && (
-            <button
-              type="button"
-              onClick={limpiarFiltros}
-              className="rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
-            >
-              Limpiar
-            </button>
-          )}
-        </div>
-
-        {puedeAgregarLibre && (
-          <button
-            type="button"
-            onClick={agregarLibre}
-            disabled={pendiente}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg border border-dashed border-acento/50 bg-blue-50 px-3 py-2.5 text-left text-sm font-medium text-acento transition hover:border-acento hover:bg-blue-100 disabled:opacity-60"
-          >
-            <FiPlus className="size-4 shrink-0" />
-            Agregar «{textoBusqueda}» como ítem nuevo
-          </button>
+    <>
+      <form onSubmit={enviar} className="space-y-4">
+        {laboratorios.length === 0 && (
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            No hay laboratorios activos. Pide al administrador que cree uno en
+            Configuración / Laboratorios.
+          </p>
         )}
 
-        <div className="mt-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-texto">
-              En la solicitud
-            </h3>
-            <span className="text-xs text-tenue">
-              Ajusta la cantidad de cada ítem
-            </span>
-          </div>
-
-          {lineas.length === 0 ? (
-            <p className="mt-2 rounded-lg border border-dashed border-borde bg-superficie-clara/50 px-4 py-6 text-center text-sm text-tenue">
-              Aún no has agregado ítems. Búscalos en el catálogo o escribe uno
-              nuevo arriba.
-            </p>
-          ) : (
-            <div className="mt-2 space-y-2">
-              {lineas.map((linea) => {
-                const item = items.find(
-                  (fila) => fila.id === linea.itemId
-                );
-                const imagen = urlImagenCompra(item?.imagen_path);
-                const esLibre = !linea.itemId;
-
-                return (
-                  <article
-                    key={linea.key}
-                    className="rounded-lg border border-borde bg-white p-3"
-                  >
-                    <div className="flex gap-3">
-                      <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie-clara">
-                        {imagen ? (
-                          <Image
-                            src={imagen}
-                            alt={linea.nombre}
-                            width={96}
-                            height={96}
-                            unoptimized
-                            className="size-12 object-cover"
-                          />
-                        ) : (
-                          <FiPackage className="size-5 text-tenue" />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-texto">
-                              {linea.nombre}
-                            </p>
-                            <p className="text-xs text-tenue">
-                              {item?.categoria?.nombre ?? "Ítem nuevo"}
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => quitarLinea(linea.key)}
-                            disabled={pendiente}
-                            aria-label={`Quitar ${linea.nombre}`}
-                            className="shrink-0 rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 transition hover:bg-red-100 disabled:opacity-50"
-                          >
-                            <FiTrash2 className="size-3.5" />
-                          </button>
-                        </div>
-
-                        {!esLibre &&
-                          (item?.unidad || item?.proveedor) && (
-                            <p className="mt-1 text-xs text-tenue">
-                              {item?.unidad && (
-                                <span>Unidad: {item.unidad}</span>
-                              )}
-                              {item?.unidad && item?.proveedor && " · "}
-                              {item?.proveedor && (
-                                <span>Proveedor: {item.proveedor}</span>
-                              )}
-                            </p>
-                          )}
-
-                        <div className="mt-2 flex flex-wrap items-end gap-2">
-                          <label className="flex items-center gap-1 text-xs text-tenue">
-                            Cant.
-                            <input
-                              type="number"
-                              min={CANTIDAD_MINIMA}
-                              max={CANTIDAD_MAXIMA}
-                              step={1}
-                              value={linea.cantidad}
-                              onChange={(evento) =>
-                                actualizarCantidad(
-                                  linea.key,
-                                  evento.target.value
-                                )
-                              }
-                              disabled={pendiente}
-                              aria-label={`Cantidad de ${linea.nombre}`}
-                              className={`${CLASE_INPUT_SM} w-20`}
-                            />
-                          </label>
-
-                          {esLibre && (
-                            <>
-                              <label className="flex min-w-0 flex-1 items-center gap-1 text-xs text-tenue">
-                                Unidad
-                                <input
-                                  type="text"
-                                  value={linea.unidad}
-                                  onChange={(evento) =>
-                                    actualizarUnidad(
-                                      linea.key,
-                                      evento.target.value
-                                    )
-                                  }
-                                  maxLength={UNIDAD_MAXIMA}
-                                  disabled={pendiente}
-                                  placeholder="Opcional (litros)"
-                                  aria-label={`Unidad de ${linea.nombre}`}
-                                  className={`${CLASE_INPUT_SM} min-w-0 flex-1`}
-                                />
-                              </label>
-
-                              <label className="flex min-w-0 flex-1 items-center gap-1 text-xs text-tenue">
-                                Proveedor
-                                <input
-                                  type="text"
-                                  value={linea.proveedor}
-                                  onChange={(evento) =>
-                                    actualizarProveedor(
-                                      linea.key,
-                                      evento.target.value
-                                    )
-                                  }
-                                  maxLength={PROVEEDOR_MAXIMO}
-                                  disabled={pendiente}
-                                  placeholder="Opcional"
-                                  aria-label={`Proveedor de ${linea.nombre}`}
-                                  className={`${CLASE_INPUT_SM} min-w-0 flex-1`}
-                                />
-                              </label>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+        <section className="rounded-xl border border-borde bg-tarjeta p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="etiqueta-tecnica text-[9px] text-acento">
+                Ítems solicitados
+              </p>
+              <h2 className="mt-1 text-base font-semibold text-texto">
+                ¿Qué necesitas?
+              </h2>
+              <p className="text-sm text-tenue">
+                Busca en el catálogo o escribe un ítem que todavía no esté
+                registrado.
+              </p>
             </div>
-          )}
-        </div>
 
-        <div className="mt-5 border-t border-borde pt-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-semibold text-texto">Catálogo</h3>
-            <span className="text-xs text-tenue">
-              {itemsFiltrados.length} de {items.length}
-            </span>
-          </div>
-
-          {items.length === 0 ? (
-            <p className="mt-2 rounded-lg border border-dashed border-borde bg-superficie-clara/50 px-4 py-6 text-center text-sm text-tenue">
-              No hay ítems registrados. Escribe el nombre arriba y agrégalo como
-              ítem nuevo.
-            </p>
-          ) : itemsFiltrados.length === 0 ? (
-            <p className="mt-2 rounded-lg border border-dashed border-borde bg-superficie-clara/50 px-4 py-6 text-center text-sm text-tenue">
-              No hay ítems que coincidan con la búsqueda o el filtro.
-            </p>
-          ) : (
-            <div className="mt-2 max-h-80 overflow-y-auto pr-1">
-              <div className="space-y-2">
-                {itemsFiltrados.map((item) => {
-                  const imagen = urlImagenCompra(item.imagen_path);
-                  const agregado = lineas.some(
-                    (linea) => linea.itemId === item.id
-                  );
-
-                  return (
-                    <article
-                      key={item.id}
-                      className="flex gap-3 rounded-lg border border-borde bg-white p-3"
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => setCarritoAbierto(true)}
+                aria-haspopup="dialog"
+                aria-expanded={carritoAbierto}
+                aria-label={`Abrir carrito: ${lineas.length} ítem(s)`}
+                className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-semibold text-texto shadow-sm transition hover:border-acento/40 hover:bg-superficie-clara"
+              >
+                <span className="relative">
+                  <FiShoppingCart className="size-5 text-acento" />
+                  {lineas.length > 0 && (
+                    <span
+                      aria-hidden
+                      className="absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-superficie-azul px-1 text-[9px] leading-none font-bold text-white"
                     >
-                      <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie-clara">
-                        {imagen ? (
-                          <Image
-                            src={imagen}
-                            alt={item.nombre}
-                            width={112}
-                            height={112}
-                            unoptimized
-                            className="size-14 object-cover"
-                          />
-                        ) : (
-                          <FiPackage className="size-5 text-tenue" />
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-texto">
-                          {item.nombre}
-                        </p>
-                        <p className="text-xs text-tenue">
-                          {item.categoria?.nombre ?? "Sin categoría"}
-                        </p>
-                        {item.descripcion && (
-                          <p className="mt-1 line-clamp-2 text-xs leading-5 text-tenue">
-                            {item.descripcion}
-                          </p>
-                        )}
-                        {(item.unidad || item.proveedor) && (
-                          <p className="mt-1 text-xs text-tenue">
-                            {item.unidad && (
-                              <span>Unidad: {item.unidad}</span>
-                            )}
-                            {item.unidad && item.proveedor && " · "}
-                            {item.proveedor && (
-                              <span>Proveedor: {item.proveedor}</span>
-                            )}
-                          </p>
-                        )}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => agregarItem(item)}
-                        disabled={pendiente || agregado}
-                        aria-label={
-                          agregado
-                            ? `${item.nombre} ya está en la solicitud`
-                            : `Agregar ${item.nombre}`
-                        }
-                        className={`self-start rounded-lg p-2 transition ${
-                          agregado
-                            ? "bg-green-50 text-green-700 ring-1 ring-green-100"
-                            : "bg-superficie-azul text-white hover:bg-acento"
-                        } disabled:cursor-default`}
-                      >
-                        {agregado ? (
-                          <FiCheck className="size-4" />
-                        ) : (
-                          <FiPlus className="size-4" />
-                        )}
-                      </button>
-                    </article>
-                  );
-                })}
-              </div>
+                      {lineas.length}
+                    </span>
+                  )}
+                </span>
+                Carrito
+              </button>
+              <p className="mt-1 text-xs text-tenue">
+                {lineas.length} ítem(s) · {totalCantidad} pieza(s)
+              </p>
             </div>
-          )}
-        </div>
-      </section>
+          </div>
 
-      <section className="rounded-xl border border-borde bg-tarjeta p-4 sm:p-5">
-        <p className="etiqueta-tecnica text-[9px] text-acento">
-          Datos generales
-        </p>
+          <div className="mt-4 flex flex-col gap-2 rounded-lg border border-borde bg-superficie-clara p-3 sm:flex-row">
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(evento) => {
+                setBusqueda(evento.target.value);
+                setPagina(1);
+              }}
+              onKeyDown={(evento) => {
+                if (evento.key !== "Enter") return;
 
-        <div className="mt-3 grid gap-4 sm:grid-cols-2">
-          <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-texto">
-              Laboratorio para el que se solicitan los ítems
-            </span>
-            <select
-              value={laboratorioId}
-              onChange={(evento) => setLaboratorioId(evento.target.value)}
-              required
+                evento.preventDefault();
+
+                if (puedeAgregarLibre && !pendiente) {
+                  abrirItemLibre();
+                }
+              }}
+              placeholder="Buscar por nombre, descripción o categoría"
+              aria-label="Buscar ítems del catálogo"
               disabled={pendiente}
-              className={CLASE_INPUT}
+              maxLength={NOMBRE_ITEM_MAXIMO}
+              className={`flex-1 ${CLASE_INPUT_SM}`}
+            />
+
+            <select
+              value={categoriaFiltro}
+              onChange={(evento) => {
+                setCategoriaFiltro(evento.target.value);
+                setPagina(1);
+              }}
+              aria-label="Filtrar ítems por categoría"
+              disabled={pendiente}
+              className={`${CLASE_INPUT_SM} sm:w-56`}
             >
-              <option value="">Selecciona un laboratorio</option>
-              {laboratorios.map((laboratorio) => (
-                <option key={laboratorio.id} value={laboratorio.id}>
-                  {laboratorio.codigo} · {laboratorio.nombre}
+              <option value="">Todas las categorías</option>
+              {categorias.map((categoria) => (
+                <option key={categoria.id} value={categoria.id}>
+                  {categoria.nombre}
                 </option>
               ))}
+              {haySinCategoria && (
+                <option value="sin-categoria">Sin categoría</option>
+              )}
             </select>
-            {laboratorioSeleccionado?.ubicacion && (
-              <span className="mt-1 block text-xs text-tenue">
-                {laboratorioSeleccionado.ubicacion}
-              </span>
+
+            {hayFiltros && (
+              <button
+                type="button"
+                onClick={limpiarFiltros}
+                className="rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
+              >
+                Limpiar
+              </button>
             )}
-          </label>
+          </div>
 
-          <label className="block sm:col-span-2">
-            <span className="mb-1.5 block text-sm font-medium text-texto">
-              Justificación
-            </span>
-            <textarea
-              value={justificacion}
-              onChange={(evento) => setJustificacion(evento.target.value)}
-              required
-              minLength={JUSTIFICACION_MINIMA}
-              maxLength={JUSTIFICACION_MAXIMA}
-              rows={4}
+          {puedeAgregarLibre && (
+            <button
+              type="button"
+              onClick={abrirItemLibre}
               disabled={pendiente}
-              placeholder="Explica para qué se necesitan los ítems y por qué."
-              className={CLASE_INPUT}
-            />
-            <span className="mt-1 block text-xs text-tenue">
-              {justificacion.trim().length}/{JUSTIFICACION_MAXIMA} caracteres ·
-              mínimo {JUSTIFICACION_MINIMA}
-            </span>
-          </label>
-        </div>
-      </section>
+              className="mt-2 flex w-full items-center gap-2 rounded-lg border border-dashed border-acento/50 bg-blue-50 px-3 py-2.5 text-left text-sm font-medium text-acento transition hover:border-acento hover:bg-blue-100 disabled:opacity-60"
+            >
+              <FiPlus className="size-4 shrink-0" />
+              Agregar «{textoBusqueda}» como ítem nuevo
+            </button>
+          )}
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
-          {error}
-        </p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-borde bg-superficie-clara/60 px-3 py-2.5">
+            <p className="text-sm text-tenue" aria-live="polite">
+              {lineas.length === 0 ? (
+                "Aún no has agregado ítems. Búscalos en el catálogo o escribe uno nuevo."
+              ) : (
+                <>
+                  <strong className="text-texto">{lineas.length}</strong> ítem(s)
+                  en el carrito ·{" "}
+                  <strong className="text-texto">{totalCantidad}</strong>{" "}
+                  pieza(s)
+                </>
+              )}
+            </p>
+
+            {lineas.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setCarritoAbierto(true)}
+                className="text-sm font-semibold text-acento transition hover:text-superficie-azul"
+              >
+                Ver carrito
+              </button>
+            )}
+          </div>
+
+          <div className="mt-5 border-t border-borde pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-texto">Catálogo</h3>
+              <span className="text-xs text-tenue">
+                {itemsFiltrados.length} de {items.length}
+              </span>
+            </div>
+
+            {items.length === 0 ? (
+              <p className="mt-2 rounded-lg border border-dashed border-borde bg-superficie-clara/50 px-4 py-6 text-center text-sm text-tenue">
+                No hay ítems registrados. Escribe el nombre arriba y agrégalo
+                como ítem nuevo.
+              </p>
+            ) : itemsFiltrados.length === 0 ? (
+              <p className="mt-2 rounded-lg border border-dashed border-borde bg-superficie-clara/50 px-4 py-6 text-center text-sm text-tenue">
+                No hay ítems que coincidan con la búsqueda o el filtro.
+              </p>
+            ) : (
+              <>
+                <div className="mt-2 max-h-[28rem] overflow-auto rounded-lg border border-borde">
+                <table className="w-full min-w-[42rem] border-collapse text-sm">
+                  <caption className="sr-only">
+                    Catálogo de ítems disponibles para la solicitud
+                  </caption>
+                  <thead className="sticky top-0 z-10 bg-superficie-clara text-left">
+                    <tr>
+                      <th
+                        scope="col"
+                        className="border-b border-borde px-3 py-2 text-xs font-semibold text-tenue"
+                      >
+                        Ítem
+                      </th>
+                      <th
+                        scope="col"
+                        className="border-b border-borde px-3 py-2 text-xs font-semibold text-tenue"
+                      >
+                        Categoría
+                      </th>
+                      <th
+                        scope="col"
+                        className="hidden border-b border-borde px-3 py-2 text-xs font-semibold text-tenue md:table-cell"
+                      >
+                        Unidad
+                      </th>
+                      <th
+                        scope="col"
+                        className="hidden border-b border-borde px-3 py-2 text-xs font-semibold text-tenue lg:table-cell"
+                      >
+                        Proveedor
+                      </th>
+                      <th
+                        scope="col"
+                        className="border-b border-borde px-3 py-2 text-right text-xs font-semibold text-tenue"
+                      >
+                        Agregar
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {itemsPagina.map((item) => {
+                      const imagen = urlImagenCompra(item.imagen_path);
+                      const agregado = lineas.some(
+                        (linea) => linea.itemId === item.id
+                      );
+
+                      return (
+                        <tr
+                          key={item.id}
+                          className="border-b border-borde/70 last:border-0 hover:bg-superficie-clara/60"
+                        >
+                          <td className="px-3 py-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <VistaPreviaImagen
+                                src={imagen}
+                                alt={item.nombre}
+                              />
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-texto">
+                                  {item.nombre}
+                                </p>
+                                {item.descripcion && (
+                                  <p
+                                    className="truncate text-xs text-tenue"
+                                    title={item.descripcion}
+                                  >
+                                    {item.descripcion}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-xs text-tenue">
+                            {item.categoria?.nombre ?? "Sin categoría"}
+                          </td>
+                          <td className="hidden px-3 py-2 text-xs text-tenue md:table-cell">
+                            {item.unidad || "—"}
+                          </td>
+                          <td className="hidden px-3 py-2 text-xs text-tenue lg:table-cell">
+                            {item.proveedor || "—"}
+                          </td>
+                          <td className="px-3 py-2 text-right">
+                            <button
+                              type="button"
+                              onClick={() => agregarItem(item)}
+                              disabled={pendiente || agregado}
+                              aria-label={
+                                agregado
+                                  ? `${item.nombre} ya está en el carrito`
+                                  : `Agregar ${item.nombre} al carrito`
+                              }
+                              title={
+                                agregado
+                                  ? "Ya está en el carrito"
+                                  : "Agregar al carrito"
+                              }
+                              className={`inline-flex size-8 items-center justify-center rounded-lg transition ${
+                                agregado
+                                  ? "bg-green-50 text-green-700 ring-1 ring-green-100"
+                                  : "bg-superficie-azul text-white hover:bg-acento"
+                              } disabled:cursor-default`}
+                            >
+                              {agregado ? (
+                                <FiCheck className="size-4" />
+                              ) : (
+                                <FiPlus className="size-4" />
+                              )}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                </div>
+
+                <Paginacion
+                  pagina={paginaActual}
+                  totalPaginas={totalPaginas}
+                  total={itemsFiltrados.length}
+                  porPagina={ITEMS_POR_PAGINA}
+                  onCambiar={setPagina}
+                  etiqueta="Paginación del catálogo"
+                />
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="rounded-xl border border-borde bg-tarjeta p-4 sm:p-5">
+          <p className="etiqueta-tecnica text-[9px] text-acento">
+            Datos generales
+          </p>
+
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="mb-1.5 block text-sm font-medium text-texto">
+                Laboratorio para el que se solicitan los ítems
+              </span>
+              <select
+                value={laboratorioId}
+                onChange={(evento) => setLaboratorioId(evento.target.value)}
+                required
+                disabled={pendiente}
+                className={CLASE_INPUT}
+              >
+                <option value="">Selecciona un laboratorio</option>
+                {laboratorios.map((laboratorio) => (
+                  <option key={laboratorio.id} value={laboratorio.id}>
+                    {laboratorio.codigo} · {laboratorio.nombre}
+                  </option>
+                ))}
+              </select>
+              {laboratorioSeleccionado?.ubicacion && (
+                <span className="mt-1 block text-xs text-tenue">
+                  {laboratorioSeleccionado.ubicacion}
+                </span>
+              )}
+            </label>
+
+            <label className="block sm:col-span-2">
+              <span className="mb-1.5 block text-sm font-medium text-texto">
+                Justificación
+              </span>
+              <textarea
+                value={justificacion}
+                onChange={(evento) => setJustificacion(evento.target.value)}
+                required
+                minLength={JUSTIFICACION_MINIMA}
+                maxLength={JUSTIFICACION_MAXIMA}
+                rows={4}
+                disabled={pendiente}
+                placeholder="Explica para qué se necesitan los ítems y por qué."
+                className={CLASE_INPUT}
+              />
+              <span className="mt-1 block text-xs text-tenue">
+                {justificacion.trim().length}/{JUSTIFICACION_MAXIMA} caracteres
+                · mínimo {JUSTIFICACION_MINIMA}
+              </span>
+            </label>
+          </div>
+        </section>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {error}
+          </p>
+        )}
+
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link
+            href={
+              esAdmin
+                ? "/panel/solicitudes"
+                : solicitud
+                  ? `/panel/compras/${solicitud.id}`
+                  : "/panel/compras"
+            }
+            className="rounded-lg border border-borde bg-white px-4 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara"
+          >
+            Cancelar
+          </Link>
+          <button
+            type="submit"
+            disabled={pendiente || laboratorios.length === 0}
+            className={CLASE_BOTON_PRIMARIO}
+          >
+            {pendiente
+              ? "Guardando…"
+              : solicitud
+                ? "Guardar cambios"
+                : "Crear solicitud"}
+          </button>
+        </div>
+      </form>
+
+      {carritoAbierto && (
+        <ModalCarrito
+          lineas={lineas}
+          items={items}
+          pendiente={pendiente}
+          totalCantidad={totalCantidad}
+          error={errorCarrito}
+          onCerrar={() => setCarritoAbierto(false)}
+          onCantidad={actualizarCantidad}
+          onUnidad={actualizarUnidad}
+          onProveedor={actualizarProveedor}
+          onQuitar={quitarLinea}
+        />
       )}
 
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <Link
-          href={
-            esAdmin
-              ? "/panel/solicitudes"
-              : solicitud
-                ? `/panel/compras/${solicitud.id}`
-                : "/panel/compras"
-          }
-          className="rounded-lg border border-borde bg-white px-4 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara"
-        >
-          Cancelar
-        </Link>
-        <button
-          type="submit"
-          disabled={pendiente || laboratorios.length === 0}
-          className={CLASE_BOTON_PRIMARIO}
-        >
-          {pendiente
-            ? "Guardando…"
-            : solicitud
-              ? "Guardar cambios"
-              : "Crear solicitud"}
-        </button>
-      </div>
-    </form>
+      {itemLibre !== null && (
+        <ModalItemLibre
+          nombreInicial={itemLibre}
+          onCerrar={() => setItemLibre(null)}
+          onAgregar={agregarItemLibre}
+        />
+      )}
+    </>
   );
 }

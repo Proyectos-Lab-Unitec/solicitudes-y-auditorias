@@ -21,10 +21,6 @@ const CLASE_AVISO: Record<Aviso["tipo"], string> = {
 
 const MENSAJES_ERROR: Array<[fragmento: string, mensaje: string]> = [
   ["Invalid login credentials", "Correo o contraseña incorrectos."],
-  [
-    "Email not confirmed",
-    "Debes confirmar tu correo institucional antes de entrar.",
-  ],
 ];
 
 export function LoginForm({

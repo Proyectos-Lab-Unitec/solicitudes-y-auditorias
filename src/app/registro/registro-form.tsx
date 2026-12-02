@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { createClient, supabaseConfigurado } from "@/lib/supabase/client";
 import { CLASE_INPUT } from "@/lib/estilos";
 import {
   DOMINIO_INSTITUCIONAL,
   DOMINIOS_INSTITUCIONALES_TEXTO,
   esCorreoInstitucional,
 } from "@/lib/constantes";
-import { conTimeout } from "@/lib/tiempo";
+import { crearCuenta } from "./actions";
 
 export function RegistroForm({ next = "/panel" }: { next?: string }) {
   const [nombre, setNombre] = useState("");
@@ -50,41 +49,23 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
     setCargando(true);
 
     try {
-      if (!supabaseConfigurado()) {
-        throw new Error(
-          "Falta configurar Supabase. Revisa las variables de entorno."
-        );
-      }
+      const formData = new FormData();
+      formData.set("nombre", nombre.trim());
+      formData.set("correo", correo.trim().toLowerCase());
+      formData.set("password", password);
+      formData.set("confirmar", confirmar);
 
-      const supabase = createClient();
-      const { data, error: registroError } = await conTimeout(
-        supabase.auth.signUp({
-          email: correo.trim().toLowerCase(),
-          password,
-          options: {
-            data: { nombre: nombre.trim() },
-            emailRedirectTo: `${window.location.origin}/auth/confirm`,
-          },
-        })
-      );
+      const resultado = await crearCuenta({ ok: false }, formData);
 
-      if (registroError) throw registroError;
-
-      // Si Supabase devolvió sesión (confirmación de correo desactivada),
-      // se cierra de inmediato: la cuenta todavía no está aprobada.
-      if (data.session) {
-        await conTimeout(supabase.auth.signOut(), 5_000).catch(() => {});
+      if (!resultado.ok) {
+        setError(resultado.error ?? "No se pudo crear la cuenta.");
+        return;
       }
 
       setExito(true);
     } catch (err) {
-      const mensaje =
-        err instanceof Error ? err.message : "Error al crear la cuenta.";
-
       setError(
-        mensaje.includes("User already registered")
-          ? "Ese correo ya tiene una cuenta. Intenta iniciar sesión."
-          : mensaje
+        err instanceof Error ? err.message : "Error al crear la cuenta."
       );
     } finally {
       setCargando(false);
@@ -102,9 +83,9 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
             Cuenta creada
           </h2>
           <p className="mt-2 text-sm leading-6 text-tenue">
-            Revisa tu correo institucional si se te pidió confirmación. Después,
-            un administrador debe <strong>aprobar tu cuenta</strong> y asignarte
-            el rol de acceso.
+            Tu cuenta quedó registrada. Un administrador debe{" "}
+            <strong>aprobar tu cuenta</strong> y asignarte el rol de acceso.
+            Mientras tanto no podrás iniciar sesión.
           </p>
         </div>
         <Link
@@ -134,8 +115,9 @@ export function RegistroForm({ next = "/panel" }: { next?: string }) {
       </div>
 
       <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs leading-5 text-blue-800">
-        La cuenta se crea <strong>inactiva</strong>. El administrador la activa
-        y le asigna el rol correspondiente.
+        No necesitas confirmar el correo. La cuenta se crea{" "}
+        <strong>inactiva</strong> y el administrador la activa y le asigna el
+        rol correspondiente.
       </div>
 
       <form onSubmit={registrarse} className="space-y-4">

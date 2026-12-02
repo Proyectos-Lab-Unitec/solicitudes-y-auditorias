@@ -36,6 +36,7 @@ export const CATEGORIA_MAXIMA = 40;
 export const PROVEEDOR_MAXIMO = 120;
 export const UNIDAD_MAXIMA = 40;
 export const MAX_LINEAS = 100;
+export const ITEMS_POR_PAGINA = 10;
 export const CORREOS_MAXIMOS = 50;
 export const ASUNTO_CORREO_MAXIMO = 180;
 

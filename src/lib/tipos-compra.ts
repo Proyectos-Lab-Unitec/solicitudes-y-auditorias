@@ -50,6 +50,16 @@ export type ItemCompra = {
 
 export type ItemCatalogo = ItemCompra & { uso: number };
 
+/** Línea editable del formulario de solicitud (estado local del carrito). */
+export type LineaFormularioCompra = {
+  key: string;
+  itemId: string;
+  nombre: string;
+  cantidad: string;
+  unidad: string;
+  proveedor: string;
+};
+
 export type ItemLineaCompra = {
   id: string;
   nombre: string;

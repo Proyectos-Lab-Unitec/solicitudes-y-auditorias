@@ -92,6 +92,7 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0017_compras_items_libres.sql` | ítems libres escritos por el usuario |
 | `0018_compras_proveedor_unidad.sql` | proveedor y unidad opcional; admin crea solicitudes |
 | `0019_correos_compra.sql` | destinatarios de notificación e historial de envíos |
+| `0020_trimestres_service_role.sql` | grants de `service_role` en `trimestres_config` y defaults para tablas nuevas |
 
 En local:
 
@@ -109,6 +110,36 @@ supabase db push
 
 La cuenta se crea **inactiva** (`activo = false`) hasta que el administrador la
 apruebe.
+
+## Datos de demostración (local)
+
+```bash
+npm run db:demo
+```
+
+El script `scripts/poblar-local.mjs` solo se ejecuta contra Supabase local
+(`127.0.0.1` o `localhost`). Es idempotente: crea o actualiza las cuentas demo,
+categorías, catálogo, solicitudes de compra con sus líneas y correos, y
+auditorías de cómputo con respuestas. No toca los datos que no identifica como
+demo.
+
+| Rol | Correo | Contraseña |
+| --- | --- | --- |
+| Admin | `demo.admin@unitec.edu` | `Demo2026!` |
+| Usuario | `demo.usuario@unitec.edu` | `Demo2026!` |
+| Usuario | `demo.usuario2@unitec.edu` | `Demo2026!` |
+| Checklist | `demo.checklist@unitec.edu` | `Demo2026!` |
+| Consultor | `demo.consultor@unitec.edu` | `Demo2026!` |
+
+Rutas recomendadas:
+
+- `/panel` y `/panel/usuarios` con `demo.admin`.
+- `/panel/solicitudes` y el catálogo con `demo.admin`.
+- `/panel/compras` y `/panel/compras/nueva` con `demo.usuario`.
+- `/panel/auditorias/computo` con `demo.checklist`.
+
+Las auditorías sembradas llevan el prefijo `[demo]` en las observaciones para
+poder identificarlas y reemplazarlas en cada ejecución.
 
 ## Despliegue en Netlify
 
@@ -153,10 +184,11 @@ se crea a mano:
    ```
 
 3. Inicia sesión en la app y desde `/panel/usuarios` crea al resto de cuentas
-   (la acción de administración ya confirma el correo y activa el perfil).
+   (la acción de administración crea la cuenta ya confirmada y activa el perfil).
 
-Si el registro por correo no entrega mensajes (el SMTP gratuito de Supabase es
-limitado), usa el CRUD de usuarios para dar de alta a las cuentas.
+El registro público crea la cuenta de Auth ya confirmada (sin enviar correo);
+el perfil queda inactivo hasta que un administrador lo apruebe. Si necesitas
+dar de alta una cuenta sin pasar por `/registro`, usa el CRUD de usuarios.
 
 ## Seguridad de la base (RLS)
 
@@ -271,7 +303,7 @@ where correo = 'jefe@unitec.edu';
 ## Flujo de acceso
 
 1. La persona se registra en `/registro` con su correo institucional.
-2. Supabase envía el correo de confirmación (si está activado).
+2. La cuenta de Auth se crea ya confirmada; no se envía correo de confirmación.
 3. El perfil se crea con rol `usuario` y `activo = false`.
 4. El administrador revisa la cuenta, la activa y le asigna el rol.
 5. La persona inicia sesión en `/login`.
@@ -312,7 +344,8 @@ Requiere `SUPABASE_SERVICE_ROLE_KEY` en el servidor, porque el CRUD bypassa RLS.
 ### Configuración recomendada en Supabase
 
 - **Auth → Providers → Email**: habilitado.
-- **Auth → Settings → Confirm email**: activado.
+- **Auth → Settings → Confirm email**: no es necesario activarlo; el registro
+  crea la cuenta ya confirmada desde el servidor.
 - **Auth → Settings → Allowed email domains**: agregar los dominios
   institucionales (`unitec.edu` y `unitec.edu.hn`) como segunda barrera.
 
@@ -349,7 +382,6 @@ coma).
 | `/panel/auditorias/computo` | Auditorías de cómputo (admin, consultor y checklist) |
 | `/panel/auditorias/computo/laboratorios/[id]` | Detalle del laboratorio: computadoras y edición (solo checklist escribe) |
 | `/panel/configuracion/trimestres` | Fechas de inicio de Q1–Q4 por año (admin y checklist editan) |
-| `/auth/confirm` | Confirmación de correo de Supabase |
 
 ### Flujo de solicitudes de compra
 
@@ -363,6 +395,13 @@ coma).
    rechazar** con comentario. Al devolverla, el usuario la corrige y vuelve a
    `pendiente`.
 5. El `consultor` ve todas las solicitudes en solo lectura.
+
+El catálogo se muestra como una tabla compacta sin miniaturas, paginada de 10
+en 10: la imagen de un ítem se abre en una vista previa al pulsar el botón junto
+a su nombre. Los ítems agregados viven en un carrito (con contador en el icono)
+y se ajustan desde su modal: cantidad, unidad y proveedor para los ítems libres.
+Un ítem nuevo escrito en el buscador también se confirma en un modal antes de
+agregarse.
 
 El catálogo de ítems se administra en `/panel/solicitudes/compras/catalogo`.
 Cada ítem tiene nombre, descripción, proveedor opcional, unidad opcional,

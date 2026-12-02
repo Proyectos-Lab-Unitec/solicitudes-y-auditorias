@@ -1,12 +1,13 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { FiImage, FiPlus, FiTag } from "react-icons/fi";
-import { urlImagenCompra } from "@/lib/compras";
+import { urlImagenCompra, ITEMS_POR_PAGINA } from "@/lib/compras";
 import { CLASE_INPUT_SM } from "@/lib/estilos";
+import { Paginacion } from "@/components/paginacion";
+import { VistaPreviaImagen } from "@/components/vista-previa-imagen";
 import type {
   CategoriaCompra,
   ItemCatalogo,
@@ -24,6 +25,7 @@ export function CatalogoPanel({
   const router = useRouter();
   const [busqueda, setBusqueda] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
+  const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<ItemCatalogo | "nuevo" | null>(null);
   const [mensaje, setMensaje] = useState("");
 
@@ -47,6 +49,17 @@ export function CatalogoPanel({
       return texto.includes(q);
     });
   }, [items, busqueda, categoriaId]);
+
+  const totalPaginas = Math.max(
+    1,
+    Math.ceil(filtrados.length / ITEMS_POR_PAGINA)
+  );
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const inicioPagina = (paginaActual - 1) * ITEMS_POR_PAGINA;
+  const itemsPagina = filtrados.slice(
+    inicioPagina,
+    inicioPagina + ITEMS_POR_PAGINA
+  );
 
   const resumen = {
     total: items.length,
@@ -92,7 +105,10 @@ export function CatalogoPanel({
         <input
           type="search"
           value={busqueda}
-          onChange={(evento) => setBusqueda(evento.target.value)}
+          onChange={(evento) => {
+            setBusqueda(evento.target.value);
+            setPagina(1);
+          }}
           placeholder="Buscar por nombre, descripción o categoría"
           aria-label="Buscar ítems"
           className={`flex-1 ${CLASE_INPUT_SM}`}
@@ -100,7 +116,10 @@ export function CatalogoPanel({
 
         <select
           value={categoriaId}
-          onChange={(evento) => setCategoriaId(evento.target.value)}
+          onChange={(evento) => {
+            setCategoriaId(evento.target.value);
+            setPagina(1);
+          }}
           aria-label="Filtrar por categoría"
           className={`${CLASE_INPUT_SM} sm:w-52`}
         >
@@ -151,35 +170,100 @@ export function CatalogoPanel({
           </p>
         </section>
       ) : (
-        <div className="space-y-3">
-          {filtrados.map((item) => {
-            const imagen = urlImagenCompra(item.imagen_path);
+        <>
+          <div className="max-h-[70dvh] overflow-auto rounded-xl border border-borde bg-tarjeta">
+            <table className="w-full min-w-[48rem] border-collapse text-sm">
+            <caption className="sr-only">
+              Catálogo de ítems de compra
+            </caption>
+            <thead className="sticky top-0 z-10 bg-superficie-clara text-left">
+              <tr>
+                <th
+                  scope="col"
+                  className="border-b border-borde px-4 py-3 text-xs font-semibold text-tenue"
+                >
+                  Ítem
+                </th>
+                <th
+                  scope="col"
+                  className="hidden border-b border-borde px-4 py-3 text-xs font-semibold text-tenue sm:table-cell"
+                >
+                  Categoría
+                </th>
+                <th
+                  scope="col"
+                  className="hidden border-b border-borde px-4 py-3 text-xs font-semibold text-tenue md:table-cell"
+                >
+                  Unidad
+                </th>
+                <th
+                  scope="col"
+                  className="hidden border-b border-borde px-4 py-3 text-xs font-semibold text-tenue lg:table-cell"
+                >
+                  Proveedor
+                </th>
+                <th
+                  scope="col"
+                  className="hidden border-b border-borde px-4 py-3 text-xs font-semibold text-tenue xl:table-cell"
+                >
+                  Uso
+                </th>
+                <th
+                  scope="col"
+                  className="border-b border-borde px-4 py-3 text-xs font-semibold text-tenue"
+                >
+                  Estado
+                </th>
+                <th
+                  scope="col"
+                  className="border-b border-borde px-4 py-3 text-right text-xs font-semibold text-tenue"
+                >
+                  Acciones
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {itemsPagina.map((item) => {
+                const imagen = urlImagenCompra(item.imagen_path);
 
-            return (
-              <article
-                key={item.id}
-                className="flex flex-col gap-3 rounded-xl border border-borde bg-tarjeta p-4 sm:flex-row sm:items-start"
-              >
-                <div className="flex min-w-0 flex-1 items-start gap-3">
-                  <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-borde bg-superficie-clara">
-                    {imagen ? (
-                      <Image
-                        src={imagen}
-                        alt={item.nombre}
-                        width={128}
-                        height={128}
-                        unoptimized
-                        className="size-16 object-cover"
-                      />
-                    ) : (
-                      <FiImage className="size-5 text-tenue" />
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                return (
+                  <tr
+                    key={item.id}
+                    className="border-b border-borde/70 last:border-0 hover:bg-superficie-clara/60"
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <VistaPreviaImagen src={imagen} alt={item.nombre} />
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-texto">
+                            {item.nombre}
+                          </p>
+                          {item.descripcion && (
+                            <p
+                              className="truncate text-xs text-tenue"
+                              title={item.descripcion}
+                            >
+                              {item.descripcion}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="hidden px-4 py-3 text-xs text-tenue sm:table-cell">
+                      {item.categoria?.nombre ?? "Sin categoría"}
+                    </td>
+                    <td className="hidden px-4 py-3 text-xs text-tenue md:table-cell">
+                      {item.unidad || "—"}
+                    </td>
+                    <td className="hidden px-4 py-3 text-xs text-tenue lg:table-cell">
+                      {item.proveedor || "—"}
+                    </td>
+                    <td className="hidden px-4 py-3 text-xs text-tenue xl:table-cell">
+                      {item.uso} solicitud(es)
+                    </td>
+                    <td className="px-4 py-3">
                       <span
-                        className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase ring-1 ring-inset ${
+                        className={`inline-flex rounded-md px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.08em] uppercase ring-1 ring-inset ${
                           item.activo
                             ? "bg-green-50 text-green-700 ring-green-100"
                             : "bg-slate-100 text-slate-600 ring-slate-200"
@@ -187,51 +271,35 @@ export function CatalogoPanel({
                       >
                         {item.activo ? "Activo" : "Inactivo"}
                       </span>
-                      <span className="rounded-md bg-superficie-clara px-1.5 py-0.5 text-[10px] font-medium text-tenue ring-1 ring-inset ring-borde">
-                        {item.categoria?.nombre ?? "Sin categoría"}
-                      </span>
-                    </div>
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex justify-end">
+                        <AccionesItem
+                          item={item}
+                          uso={item.uso}
+                          onEditar={() => {
+                            setMensaje("");
+                            setEditando(item);
+                          }}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          </div>
 
-                    <h2 className="mt-1 text-sm font-semibold text-texto">
-                      {item.nombre}
-                    </h2>
-
-                    {(item.unidad || item.proveedor) && (
-                      <p className="text-xs text-tenue">
-                        {item.unidad && <span>Unidad: {item.unidad}</span>}
-                        {item.unidad && item.proveedor && " · "}
-                        {item.proveedor && (
-                          <span>Proveedor: {item.proveedor}</span>
-                        )}
-                      </p>
-                    )}
-
-                    {item.descripcion && (
-                      <p className="mt-1 line-clamp-2 text-sm leading-6 text-tenue">
-                        {item.descripcion}
-                      </p>
-                    )}
-
-                    <p className="mt-1 text-xs text-tenue">
-                      {item.uso} solicitud(es)
-                    </p>
-                  </div>
-                </div>
-
-                <div className="shrink-0 border-t border-borde pt-3 sm:border-t-0 sm:border-l sm:pl-3 sm:pt-0">
-                  <AccionesItem
-                    item={item}
-                    uso={item.uso}
-                    onEditar={() => {
-                      setMensaje("");
-                      setEditando(item);
-                    }}
-                  />
-                </div>
-              </article>
-            );
-          })}
-        </div>
+          <Paginacion
+            pagina={paginaActual}
+            totalPaginas={totalPaginas}
+            total={filtrados.length}
+            porPagina={ITEMS_POR_PAGINA}
+            onCambiar={setPagina}
+            etiqueta="Paginación del catálogo de compras"
+          />
+        </>
       )}
 
       {editando && (
