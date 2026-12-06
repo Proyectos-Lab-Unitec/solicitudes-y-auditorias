@@ -28,7 +28,8 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
 };
 
 export const DESCRIPCION_ROL: Record<Rol, string> = {
-  admin: "Administración, catálogos, auditorías 5S, de seguridad y de cómputo",
+  admin:
+    "Administración, catálogos, revisión de solicitudes y auditorías 5S, de seguridad y de cómputo",
   usuario: "Jefe de área / Instructor: compras, mantenimiento y descarte",
   consultor: "Consulta de solo lectura",
   checklist: "Auditorías de cómputo",

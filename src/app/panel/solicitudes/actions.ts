@@ -10,6 +10,23 @@ import {
   UNIDAD_MAXIMA,
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
+import {
+  COMENTARIO_MAXIMO,
+  COSTO_MAXIMO,
+  esEstadoEjecucion,
+  esFechaISO,
+  esPrioridadMantenimiento,
+  esResultadoOrden,
+  esTipoMantenimiento,
+  OBSERVACIONES_CIERRE_MAXIMAS,
+  parsearNumero,
+  RECIBIDO_MAXIMO,
+  REPUESTOS_USADOS_MAXIMO,
+  RESPONSABLE_MAXIMO,
+  TECNICO_MAXIMO,
+  TIEMPO_MAXIMO,
+  TRABAJO_MAXIMO,
+} from "@/lib/mantenimiento";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { EstadoAccion } from "@/lib/types";
 
@@ -574,6 +591,344 @@ export async function eliminarItemCompra(id: string): Promise<EstadoAccion> {
       ok: false,
       error:
         error instanceof Error ? error.message : "No se pudo eliminar el ítem.",
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Mantenimiento: revisión y orden de trabajo
+// ---------------------------------------------------------------------------
+
+export type DatosRevisionMantenimiento = {
+  tipoConfirmado?: string;
+  prioridadAsignada?: string;
+  comentario?: string;
+  responsableAsignado?: string;
+  fechaEstimadaEjecucion?: string;
+  costoEstimado?: string;
+};
+
+export type DatosOrdenMantenimiento = {
+  estadoEjecucion: string;
+  fechaInicio?: string;
+  fechaFin?: string;
+  tecnicoEjecutor?: string;
+  tiempoInvertido?: string;
+  trabajoRealizado?: string;
+  repuestosUtilizados?: string;
+  resultado?: string;
+  observacionesCierre?: string;
+  recibidoConformePor?: string;
+  firmaFecha?: string;
+};
+
+function revalidarMantenimiento(id?: string) {
+  revalidatePath("/panel/solicitudes");
+  revalidatePath("/panel/solicitudes/mantenimiento");
+  revalidatePath("/panel/mantenimiento");
+
+  if (id) {
+    revalidatePath(`/panel/solicitudes/mantenimiento/${id}`);
+    revalidatePath(`/panel/mantenimiento/${id}`);
+  }
+}
+
+export async function revisarSolicitudMantenimiento(
+  id: string,
+  decision: "aprobada" | "devuelta" | "rechazada",
+  datos: DatosRevisionMantenimiento
+): Promise<EstadoAccion & { ordenCodigo?: string }> {
+  const admin = await exigirAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  if (!id) return { ok: false, error: "Solicitud inválida." };
+
+  if (!["aprobada", "devuelta", "rechazada"].includes(decision)) {
+    return { ok: false, error: "Decisión de revisión inválida." };
+  }
+
+  const tipoConfirmado = (datos.tipoConfirmado ?? "").trim();
+  const prioridadAsignada = (datos.prioridadAsignada ?? "").trim();
+  const comentario = (datos.comentario ?? "").trim();
+  const responsableAsignado = (datos.responsableAsignado ?? "").trim();
+  const fechaEstimadaEjecucion = (datos.fechaEstimadaEjecucion ?? "").trim();
+  const costoTexto = (datos.costoEstimado ?? "").trim();
+
+  if (tipoConfirmado && !esTipoMantenimiento(tipoConfirmado)) {
+    return { ok: false, error: "El tipo confirmado no es válido." };
+  }
+
+  if (prioridadAsignada && !esPrioridadMantenimiento(prioridadAsignada)) {
+    return { ok: false, error: "La prioridad asignada no es válida." };
+  }
+
+  if (decision === "aprobada") {
+    if (!tipoConfirmado || !esTipoMantenimiento(tipoConfirmado)) {
+      return { ok: false, error: "Confirma el tipo de mantenimiento." };
+    }
+
+    if (!prioridadAsignada || !esPrioridadMantenimiento(prioridadAsignada)) {
+      return { ok: false, error: "Asigna una prioridad a la solicitud." };
+    }
+  }
+
+  if (comentario.length > COMENTARIO_MAXIMO) {
+    return {
+      ok: false,
+      error: `El comentario no puede superar ${COMENTARIO_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (decision !== "aprobada" && comentario.length < 5) {
+    return {
+      ok: false,
+      error: "Escribe un comentario de al menos 5 caracteres.",
+    };
+  }
+
+  if (responsableAsignado.length > RESPONSABLE_MAXIMO) {
+    return {
+      ok: false,
+      error: `El responsable no puede superar ${RESPONSABLE_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (fechaEstimadaEjecucion && !esFechaISO(fechaEstimadaEjecucion)) {
+    return { ok: false, error: "La fecha estimada no es válida." };
+  }
+
+  let costo: number | null = null;
+
+  if (costoTexto) {
+    const monto = parsearNumero(costoTexto);
+
+    if (
+      monto === null ||
+      !Number.isFinite(monto) ||
+      monto < 0 ||
+      monto > COSTO_MAXIMO
+    ) {
+      return { ok: false, error: "El costo estimado no es válido." };
+    }
+
+    costo = monto;
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { data, error } = await supabase.rpc(
+      "revisar_solicitud_mantenimiento",
+      {
+        p_solicitud_id: id,
+        p_admin_id: admin.id,
+        p_decision: decision,
+        p_datos: {
+          tipo_confirmado: tipoConfirmado || null,
+          prioridad_asignada: prioridadAsignada || null,
+          comentario_admin: comentario || null,
+          responsable_asignado: responsableAsignado || null,
+          fecha_estimada_ejecucion: fechaEstimadaEjecucion || null,
+          costo_estimado: costo,
+        },
+      }
+    );
+
+    if (error) return { ok: false, error: error.message };
+
+    const fila = Array.isArray(data)
+      ? (data[0] as { orden_codigo?: string | null } | undefined)
+      : (data as { orden_codigo?: string | null } | null);
+
+    revalidarMantenimiento(id);
+
+    return {
+      ok: true,
+      mensaje:
+        decision === "aprobada"
+          ? fila?.orden_codigo
+            ? `Solicitud aprobada. Orden ${fila.orden_codigo} creada.`
+            : "Solicitud aprobada."
+          : decision === "devuelta"
+            ? "Solicitud devuelta al solicitante."
+            : "Solicitud rechazada.",
+      ordenCodigo: fila?.orden_codigo ?? undefined,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo revisar la solicitud.",
+    };
+  }
+}
+
+export async function actualizarOrdenMantenimiento(
+  ordenId: string,
+  datos: DatosOrdenMantenimiento
+): Promise<EstadoAccion> {
+  const admin = await exigirAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  if (!ordenId) return { ok: false, error: "Orden inválida." };
+
+  const estadoEjecucion = (datos.estadoEjecucion ?? "").trim();
+  const fechaInicio = (datos.fechaInicio ?? "").trim();
+  const fechaFin = (datos.fechaFin ?? "").trim();
+  const tecnicoEjecutor = (datos.tecnicoEjecutor ?? "").trim();
+  const tiempoInvertido = (datos.tiempoInvertido ?? "").trim();
+  const trabajoRealizado = (datos.trabajoRealizado ?? "").trim();
+  const repuestosUtilizados = (datos.repuestosUtilizados ?? "").trim();
+  const resultado = (datos.resultado ?? "").trim();
+  const observacionesCierre = (datos.observacionesCierre ?? "").trim();
+  const recibidoConformePor = (datos.recibidoConformePor ?? "").trim();
+  const firmaFecha = (datos.firmaFecha ?? "").trim();
+
+  if (!esEstadoEjecucion(estadoEjecucion)) {
+    return { ok: false, error: "Selecciona un estado de ejecución válido." };
+  }
+
+  if (fechaInicio && !esFechaISO(fechaInicio)) {
+    return { ok: false, error: "La fecha de inicio no es válida." };
+  }
+
+  if (fechaFin && !esFechaISO(fechaFin)) {
+    return { ok: false, error: "La fecha de finalización no es válida." };
+  }
+
+  if (firmaFecha && !esFechaISO(firmaFecha)) {
+    return { ok: false, error: "La fecha de firma no es válida." };
+  }
+
+  if (fechaInicio && fechaFin && fechaFin < fechaInicio) {
+    return {
+      ok: false,
+      error: "La fecha de finalización no puede ser anterior a la de inicio.",
+    };
+  }
+
+  if (tecnicoEjecutor.length > TECNICO_MAXIMO) {
+    return {
+      ok: false,
+      error: `El técnico no puede superar ${TECNICO_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (tiempoInvertido.length > TIEMPO_MAXIMO) {
+    return {
+      ok: false,
+      error: `El tiempo invertido no puede superar ${TIEMPO_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (trabajoRealizado.length > TRABAJO_MAXIMO) {
+    return {
+      ok: false,
+      error: `El trabajo realizado no puede superar ${TRABAJO_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (repuestosUtilizados.length > REPUESTOS_USADOS_MAXIMO) {
+    return {
+      ok: false,
+      error: `Los repuestos utilizados no pueden superar ${REPUESTOS_USADOS_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (observacionesCierre.length > OBSERVACIONES_CIERRE_MAXIMAS) {
+    return {
+      ok: false,
+      error: `Las observaciones no pueden superar ${OBSERVACIONES_CIERRE_MAXIMAS} caracteres.`,
+    };
+  }
+
+  if (recibidoConformePor.length > RECIBIDO_MAXIMO) {
+    return {
+      ok: false,
+      error: `El nombre de quien recibe no puede superar ${RECIBIDO_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (resultado && !esResultadoOrden(resultado)) {
+    return { ok: false, error: "El resultado no es válido." };
+  }
+
+  if (
+    estadoEjecucion === "en_proceso" ||
+    estadoEjecucion === "en_espera_repuesto" ||
+    estadoEjecucion === "completada"
+  ) {
+    if (tecnicoEjecutor.length < 2) {
+      return {
+        ok: false,
+        error: "Escribe el nombre del técnico ejecutor.",
+      };
+    }
+  }
+
+  if (estadoEjecucion === "completada") {
+    if (!fechaFin) {
+      return { ok: false, error: "Indica la fecha de finalización." };
+    }
+
+    if (trabajoRealizado.length < 10) {
+      return {
+        ok: false,
+        error: "Describe el trabajo realizado (mínimo 10 caracteres).",
+      };
+    }
+
+    if (!resultado || !esResultadoOrden(resultado)) {
+      return { ok: false, error: "Selecciona el resultado del mantenimiento." };
+    }
+  }
+
+  if (estadoEjecucion === "cancelada" && observacionesCierre.length < 5) {
+    return {
+      ok: false,
+      error: "Explica el motivo de la cancelación (mínimo 5 caracteres).",
+    };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { data: orden, error: ordenError } = await supabase
+      .from("ordenes_mantenimiento")
+      .select("solicitud_id")
+      .eq("id", ordenId)
+      .maybeSingle();
+
+    if (ordenError) return { ok: false, error: ordenError.message };
+    if (!orden) return { ok: false, error: "La orden ya no existe." };
+
+    const { error } = await supabase.rpc("actualizar_orden_mantenimiento", {
+      p_orden_id: ordenId,
+      p_admin_id: admin.id,
+      p_datos: {
+        estado_ejecucion: estadoEjecucion,
+        fecha_inicio: fechaInicio || null,
+        fecha_fin: fechaFin || null,
+        tecnico_ejecutor: tecnicoEjecutor || null,
+        tiempo_invertido: tiempoInvertido || null,
+        trabajo_realizado: trabajoRealizado || null,
+        repuestos_utilizados: repuestosUtilizados || null,
+        resultado: resultado || null,
+        observaciones_cierre: observacionesCierre || null,
+        recibido_conforme_por: recibidoConformePor || null,
+        firma_fecha: firmaFecha || null,
+      },
+    });
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidarMantenimiento(orden.solicitud_id);
+    return { ok: true, mensaje: "Orden de mantenimiento actualizada." };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo actualizar la orden.",
     };
   }
 }

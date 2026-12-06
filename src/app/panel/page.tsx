@@ -70,7 +70,7 @@ const TARJETAS: Tarjeta[] = [
     titulo: "Mantenimiento",
     descripcion: "Reporta fallas y gestiona órdenes de trabajo.",
     icono: FiTool,
-    listo: false,
+    listo: true,
   },
   {
     modulo: "descarte",
@@ -135,7 +135,7 @@ const TARJETAS: Tarjeta[] = [
     href: "/panel/configuracion/correos",
     titulo: "Correos de notificación",
     descripcion:
-      "Define quiénes reciben un correo cada vez que se crea una solicitud de compra.",
+      "Define quiénes reciben un correo cada vez que se crea una solicitud de compra o mantenimiento.",
     icono: FiMail,
     listo: true,
   },

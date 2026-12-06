@@ -46,8 +46,9 @@ export default async function CorreosPage() {
             Correos de notificación
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-tenue">
-            Cada vez que se crea una solicitud de compra, se envía el formulario
-            en Word a los correos activos de esta lista. El solicitante recibe
+            Cada vez que se crea una solicitud de compra o de mantenimiento, se
+            notifica a los correos activos de esta lista. El formulario Word se
+            descarga desde el detalle de la solicitud y el solicitante recibe
             además una confirmación en su correo institucional.
           </p>
         </div>

@@ -4,6 +4,7 @@ import { FiMapPin, FiPlus, FiShoppingCart } from "react-icons/fi";
 import { requireModulo } from "@/lib/auth";
 import { listarSolicitudes } from "@/lib/supabase/compras";
 import { BandejaCompras } from "./components/bandeja-compras";
+import { TabsSolicitudes } from "./components/tabs-solicitudes";
 
 export const instant = false;
 
@@ -29,8 +30,8 @@ export default async function SolicitudesPage() {
             Bandeja de solicitudes
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-tenue">
-            Revisa y aprueba las solicitudes de compra. Mantenimiento y descarte
-            se habilitarán más adelante.
+            Revisa y aprueba las solicitudes de compra y mantenimiento.
+            Descarte se habilitará más adelante.
           </p>
         </div>
 
@@ -59,17 +60,7 @@ export default async function SolicitudesPage() {
         </div>
       </section>
 
-      <section className="flex flex-wrap gap-2">
-        <span className="rounded-lg bg-superficie-azul px-3 py-2 text-sm font-semibold text-white">
-          Compras
-        </span>
-        <span className="rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm text-tenue">
-          Mantenimiento · Pronto
-        </span>
-        <span className="rounded-lg border border-borde bg-tarjeta px-3 py-2 text-sm text-tenue">
-          Descarte · Pronto
-        </span>
-      </section>
+      <TabsSolicitudes activa="compras" />
 
       {error && (
         <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
