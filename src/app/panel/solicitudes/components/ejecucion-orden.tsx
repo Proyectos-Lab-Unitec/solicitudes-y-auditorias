@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FiSave } from "react-icons/fi";
+import { useToast } from "@/components/toast";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT } from "@/lib/estilos";
 import {
   ETIQUETA_ESTADO_EJECUCION,
@@ -17,6 +18,7 @@ import { actualizarOrdenMantenimiento } from "../actions";
 
 export function EjecucionOrden({ orden }: { orden: OrdenMantenimiento }) {
   const router = useRouter();
+  const { success } = useToast();
   const [estadoEjecucion, setEstadoEjecucion] = useState<EstadoEjecucion>(
     orden.estado_ejecucion
   );
@@ -39,7 +41,6 @@ export function EjecucionOrden({ orden }: { orden: OrdenMantenimiento }) {
   );
   const [firmaFecha, setFirmaFecha] = useState(orden.firma_fecha ?? "");
   const [error, setError] = useState("");
-  const [mensaje, setMensaje] = useState("");
   const [pendiente, startTransition] = useTransition();
 
   const cerrada =
@@ -106,7 +107,7 @@ export function EjecucionOrden({ orden }: { orden: OrdenMantenimiento }) {
         return;
       }
 
-      setMensaje(resultadoAccion.mensaje ?? "Orden actualizada.");
+      success(resultadoAccion.mensaje ?? "Orden actualizada.");
       router.refresh();
     });
   }
@@ -309,12 +310,6 @@ export function EjecucionOrden({ orden }: { orden: OrdenMantenimiento }) {
               className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
             >
               {error}
-            </p>
-          )}
-
-          {mensaje && (
-            <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-              {mensaje}
             </p>
           )}
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FiPlus } from "react-icons/fi";
+import { ToastOnMount } from "@/components/toast-on-mount";
 import { requireModulo } from "@/lib/auth";
 import { listarSolicitudesMantenimiento } from "@/lib/supabase/mantenimiento";
 import { ListaSolicitudesMantenimiento } from "./components/lista-solicitudes";
@@ -58,15 +59,11 @@ export default async function MantenimientoPage({
       </section>
 
       {params.creada && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Solicitud creada correctamente.
-        </p>
+        <ToastOnMount mensaje="Solicitud creada correctamente." />
       )}
 
       {params.actualizada && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Solicitud actualizada y enviada nuevamente a revisión.
-        </p>
+        <ToastOnMount mensaje="Solicitud actualizada y enviada nuevamente a revisión." />
       )}
 
       {error && (

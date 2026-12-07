@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ModalEdicion } from "@/components/modal-edicion";
+import { useToast } from "@/components/toast";
 import { CLASE_INPUT } from "@/lib/estilos";
 import {
   ETIQUETA_PRIORIDAD,
@@ -48,6 +49,7 @@ export function RevisionMantenimiento({
   solicitud: SolicitudMantenimiento;
 }) {
   const router = useRouter();
+  const { success } = useToast();
   const [modo, setModo] = useState<Revision | null>(null);
   const [tipoConfirmado, setTipoConfirmado] = useState(solicitud.tipo);
   const [prioridadAsignada, setPrioridadAsignada] = useState(
@@ -58,14 +60,12 @@ export function RevisionMantenimiento({
   const [costo, setCosto] = useState("");
   const [comentario, setComentario] = useState("");
   const [error, setError] = useState("");
-  const [mensaje, setMensaje] = useState("");
   const [pendiente, startTransition] = useTransition();
 
   const pendienteRevision = solicitud.estado === "pendiente";
 
   function abrir(revision: Revision) {
     setError("");
-    setMensaje("");
     setModo(revision);
     setTipoConfirmado(solicitud.tipo_confirmado ?? solicitud.tipo);
     setPrioridadAsignada(
@@ -112,7 +112,7 @@ export function RevisionMantenimiento({
       }
 
       setModo(null);
-      setMensaje(resultado.mensaje ?? "Solicitud revisada.");
+      success(resultado.mensaje ?? "Solicitud revisada.");
       router.refresh();
     });
   }
@@ -150,12 +150,6 @@ export function RevisionMantenimiento({
           <p className="text-xs text-tenue">Esta solicitud ya fue revisada.</p>
         )}
       </div>
-
-      {mensaje && (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
-          {mensaje}
-        </p>
-      )}
 
       {modo && config && (
         <ModalEdicion

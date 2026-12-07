@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FiArrowLeft, FiDownload } from "react-icons/fi";
+import {
+  FiArrowLeft,
+  FiDownload,
+  FiFileText,
+  FiTool,
+} from "react-icons/fi";
 import {
   BadgeEstadoEjecucion,
   BadgeEstadoMantenimiento,
 } from "@/components/estado-mantenimiento";
+import { ToastOnMount } from "@/components/toast-on-mount";
 import { requireModulo } from "@/lib/auth";
 import {
   formatearFechaHora,
@@ -59,15 +65,11 @@ export default async function DetalleSolicitudMantenimientoPage({
       </Link>
 
       {avisos.creada && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Solicitud creada correctamente.
-        </p>
+        <ToastOnMount mensaje="Solicitud creada correctamente." />
       )}
 
       {avisos.actualizada && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Solicitud actualizada y enviada nuevamente a revisión.
-        </p>
+        <ToastOnMount mensaje="Solicitud actualizada y enviada nuevamente a revisión." />
       )}
 
       <section className="rounded-xl border border-borde bg-tarjeta p-5 sm:p-6">
@@ -77,11 +79,23 @@ export default async function DetalleSolicitudMantenimientoPage({
               <p className="etiqueta-tecnica text-[9px] text-acento">
                 {solicitud.codigo}
               </p>
-              <BadgeEstadoMantenimiento estado={solicitud.estado} />
+              <span className="inline-flex items-center gap-1.5">
+                <FiFileText aria-hidden className="size-3.5 text-tenue" />
+                <span className="text-[10px] font-medium tracking-[0.08em] uppercase text-tenue">
+                  Solicitud
+                </span>
+                <BadgeEstadoMantenimiento estado={solicitud.estado} />
+              </span>
               {solicitud.orden && (
-                <BadgeEstadoEjecucion
-                  estado={solicitud.orden.estado_ejecucion}
-                />
+                <span className="inline-flex items-center gap-1.5">
+                  <FiTool aria-hidden className="size-3.5 text-tenue" />
+                  <span className="text-[10px] font-medium tracking-[0.08em] uppercase text-tenue">
+                    Orden {solicitud.orden.codigo}
+                  </span>
+                  <BadgeEstadoEjecucion
+                    estado={solicitud.orden.estado_ejecucion}
+                  />
+                </span>
               )}
             </div>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight text-texto">

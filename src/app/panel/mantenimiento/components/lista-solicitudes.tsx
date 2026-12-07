@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { FiInbox } from "react-icons/fi";
+import { FiFileText, FiInbox, FiTool } from "react-icons/fi";
 import {
   BadgeEstadoEjecucion,
   BadgeEstadoMantenimiento,
@@ -190,12 +190,16 @@ export function ListaSolicitudesMantenimiento({
                     <p className="etiqueta-tecnica text-[9px] text-acento">
                       {solicitud.codigo}
                     </p>
-                    <BadgeEstadoMantenimiento estado={solicitud.estado} />
-                    {solicitud.orden && (
-                      <BadgeEstadoEjecucion
-                        estado={solicitud.orden.estado_ejecucion}
+                    <span className="inline-flex items-center gap-1.5">
+                      <FiFileText
+                        aria-hidden
+                        className="size-3.5 text-tenue"
                       />
-                    )}
+                      <span className="text-[10px] font-medium tracking-[0.08em] uppercase text-tenue">
+                        Solicitud
+                      </span>
+                      <BadgeEstadoMantenimiento estado={solicitud.estado} />
+                    </span>
                   </div>
 
                   <h2 className="mt-1 text-base font-semibold text-texto">
@@ -221,6 +225,18 @@ export function ListaSolicitudesMantenimiento({
                   Ver detalle
                 </Link>
               </div>
+
+              {solicitud.orden && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-borde bg-superficie-clara/60 px-3 py-2">
+                  <FiTool aria-hidden className="size-3.5 text-tenue" />
+                  <span className="text-xs font-medium text-tenue">
+                    Orden {solicitud.orden.codigo}
+                  </span>
+                  <BadgeEstadoEjecucion
+                    estado={solicitud.orden.estado_ejecucion}
+                  />
+                </div>
+              )}
 
               <p className="mt-3 border-t border-borde pt-3 text-sm text-tenue">
                 {recortar(solicitud.justificacion, 220)}
