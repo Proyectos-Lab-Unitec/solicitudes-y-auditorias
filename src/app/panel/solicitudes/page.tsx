@@ -30,8 +30,8 @@ export default async function SolicitudesPage() {
             Bandeja de solicitudes
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-tenue">
-            Revisa y aprueba las solicitudes de compra y mantenimiento.
-            Descarte se habilitará más adelante.
+            Revisa y aprueba las solicitudes de compra, mantenimiento y
+            descarte.
           </p>
         </div>
 

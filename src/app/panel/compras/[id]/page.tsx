@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { FiArrowLeft, FiDownload } from "react-icons/fi";
 import { BadgeEstadoSolicitud } from "@/components/estado-solicitud";
 import { ItemsSolicitud } from "@/components/items-solicitud";
+import { ToastOnMount } from "@/components/toast-on-mount";
 import { requireModulo } from "@/lib/auth";
 import {
   contarItems,
@@ -57,15 +58,11 @@ export default async function DetalleSolicitudPage({
       </Link>
 
       {avisos.creada && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Solicitud creada correctamente.
-        </p>
+        <ToastOnMount mensaje="Solicitud creada correctamente." />
       )}
 
       {avisos.actualizada && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          Solicitud actualizada y enviada nuevamente a revisión.
-        </p>
+        <ToastOnMount mensaje="Solicitud actualizada y enviada nuevamente a revisión." />
       )}
 
       <section className="rounded-xl border border-borde bg-tarjeta p-5 sm:p-6">

@@ -133,11 +133,6 @@ export function PanelShell({
     (item) => !item.modulo || puedeVerModulo(perfil.rol, item.modulo)
   );
 
-  const seccion =
-    items.find(
-      (item) => item.href !== "/panel" && pathname.startsWith(item.href)
-    )?.label ?? "Panel";
-
   const inicialesUsuario = iniciales(perfil.nombre);
 
   async function salir() {
@@ -272,32 +267,17 @@ export function PanelShell({
       </aside>
 
       <div className="flex min-h-dvh flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-borde bg-tarjeta px-4 sm:px-6">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <button
             type="button"
             onClick={() => setAbierto(true)}
-            className="rounded-lg p-2 text-tenue hover:bg-superficie-clara lg:hidden"
+            className="mb-3 rounded-lg border border-borde bg-tarjeta p-2 text-tenue shadow-sm transition hover:bg-superficie-clara lg:hidden"
             aria-label="Abrir menú"
           >
             <FiMenu className="size-5" />
           </button>
-          <div className="min-w-0 flex-1">
-            <p className="etiqueta-tecnica text-[9px] text-tenue">
-              Gestión de laboratorios
-            </p>
-            <p className="truncate text-sm font-semibold text-texto">
-              {seccion}
-            </p>
-          </div>
-          <span className="hidden items-center gap-2 rounded-md border border-borde bg-superficie-clara px-2.5 py-1 sm:inline-flex">
-            <span className="size-1.5 rounded-full bg-acento" />
-            <span className="etiqueta-tecnica text-[9px] text-tenue">
-              {ETIQUETA_ROL[perfil.rol]}
-            </span>
-          </span>
-        </header>
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { FiCalendar, FiRefreshCw } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
+import { useToast } from "@/components/toast";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import {
   SEMANAS_POR_TRIMESTRE,
@@ -37,6 +38,7 @@ export function FormTrimestre({
   actualizadoPor: string | null;
 }) {
   const router = useRouter();
+  const { success } = useToast();
   const [estado, formAction, pendiente] = useActionState(
     guardarTrimestre,
     INICIAL
@@ -47,8 +49,11 @@ export function FormTrimestre({
   const [abierto, setAbierto] = useState(false);
 
   useEffect(() => {
-    if (estado.ok) router.refresh();
-  }, [estado, router]);
+    if (!estado.ok) return;
+
+    if (estado.mensaje) success(estado.mensaje);
+    router.refresh();
+  }, [estado, router, success]);
 
   const fechaValida = esLunes(fecha);
   const rangoSemana1 = fechaValida ? formatearSemana(fecha) : null;
@@ -179,11 +184,6 @@ export function FormTrimestre({
           </button>
         </div>
 
-        {estado.mensaje && (
-          <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-            {estado.mensaje}
-          </p>
-        )}
         {estado.error && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
             {estado.error}

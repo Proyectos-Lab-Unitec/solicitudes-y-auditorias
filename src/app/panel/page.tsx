@@ -79,7 +79,7 @@ const TARJETAS: Tarjeta[] = [
     titulo: "Descarte",
     descripcion: "Solicita la baja de activos y genera la carta y el AF-02.",
     icono: FiTrash2,
-    listo: false,
+    listo: true,
   },
   {
     modulo: "auditorias-5s",

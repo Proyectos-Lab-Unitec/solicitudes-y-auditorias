@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FiMail, FiTrash2 } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
+import { useToast } from "@/components/toast";
 import { formatearFecha } from "@/lib/compras";
 import type { CorreoCompra } from "@/lib/tipos-compra";
 import { cambiarActivoCorreo, eliminarCorreo } from "../actions";
@@ -29,14 +30,13 @@ export function ListaCorreos({ correos }: { correos: CorreoCompra[] }) {
 
 function FilaCorreo({ correo }: { correo: CorreoCompra }) {
   const router = useRouter();
+  const { success } = useToast();
   const [confirmando, setConfirmando] = useState(false);
-  const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
   const [pendiente, startTransition] = useTransition();
 
   function alternarActivo() {
     setError("");
-    setMensaje("");
 
     startTransition(async () => {
       const resultado = await cambiarActivoCorreo(correo.id, !correo.activo);
@@ -46,14 +46,13 @@ function FilaCorreo({ correo }: { correo: CorreoCompra }) {
         return;
       }
 
-      setMensaje(resultado.mensaje ?? "Correo actualizado.");
+      success(resultado.mensaje ?? "Correo actualizado.");
       router.refresh();
     });
   }
 
   function eliminar() {
     setError("");
-    setMensaje("");
 
     startTransition(async () => {
       const resultado = await eliminarCorreo(correo.id);
@@ -65,6 +64,7 @@ function FilaCorreo({ correo }: { correo: CorreoCompra }) {
       }
 
       setConfirmando(false);
+      success(resultado.mensaje ?? "Correo eliminado.");
       router.refresh();
     });
   }
@@ -94,7 +94,6 @@ function FilaCorreo({ correo }: { correo: CorreoCompra }) {
           Agregado el {formatearFecha(correo.creado_en)}
         </p>
 
-        {mensaje && <p className="mt-1 text-xs text-green-700">{mensaje}</p>}
         {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
       </div>
 

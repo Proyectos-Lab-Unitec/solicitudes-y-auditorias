@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiCheckCircle } from "react-icons/fi";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
+import { useToast } from "@/components/toast";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { completarSemana, guardarSemana } from "../actions";
@@ -36,12 +37,12 @@ export function FormularioSemana({
   observaciones: string | null;
 }) {
   const router = useRouter();
+  const { success, info } = useToast();
   const { coincide: coincideBusqueda } = useBusquedaComputadoras();
   const formRef = useRef<HTMLFormElement>(null);
   const [guardando, setGuardando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState("");
-  const [mensaje, setMensaje] = useState("");
 
   const totalItems = computadoras.length * items.length;
   const [marcados, setMarcados] = useState(
@@ -73,7 +74,6 @@ export function FormularioSemana({
 
     setGuardando(true);
     setError("");
-    setMensaje("");
 
     const formData = new FormData(form);
 
@@ -115,7 +115,7 @@ export function FormularioSemana({
         return;
       }
 
-      setMensaje(resultado.mensaje ?? "Cambios guardados.");
+      success(resultado.mensaje ?? "Cambios guardados.");
       router.refresh();
     } catch (err) {
       setError(
@@ -151,7 +151,7 @@ export function FormularioSemana({
       });
 
     actualizarContador(form);
-    setMensaje("Computadora marcada como OK. Guarda para conservarla.");
+    info("Computadora marcada como OK. Guarda para conservarla.");
     setError("");
   }
 
@@ -168,7 +168,7 @@ export function FormularioSemana({
       });
 
     actualizarContador(form);
-    setMensaje(
+    info(
       `Toda la semana marcada como OK (${totalItems} ítem(s)). Guarda o completa la semana para conservarlo.`
     );
     setError("");
@@ -380,12 +380,6 @@ export function FormularioSemana({
           className={`mt-1 ${CLASE_INPUT_SM}`}
         />
       </label>
-
-      {mensaje && (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
-          {mensaje}
-        </p>
-      )}
 
       {error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

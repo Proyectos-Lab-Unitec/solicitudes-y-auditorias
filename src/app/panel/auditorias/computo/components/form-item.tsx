@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { useToast } from "@/components/toast";
 import { CATEGORIAS } from "@/lib/computo";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
@@ -9,12 +10,16 @@ import { crearItem } from "../actions";
 const INICIAL: EstadoAccion = { ok: false };
 
 export function FormItem() {
+  const { success } = useToast();
   const [estado, formAction, pendiente] = useActionState(crearItem, INICIAL);
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (estado.ok) formRef.current?.reset();
-  }, [estado]);
+    if (!estado.ok) return;
+
+    formRef.current?.reset();
+    success(estado.mensaje ?? "Ítem agregado.");
+  }, [estado, success]);
 
   return (
     <form
@@ -59,12 +64,6 @@ export function FormItem() {
       >
         {pendiente ? "Guardando…" : "Agregar"}
       </button>
-
-      {estado.mensaje && estado.ok && (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800 sm:col-span-3">
-          {estado.mensaje}
-        </p>
-      )}
 
       {estado.error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-3">

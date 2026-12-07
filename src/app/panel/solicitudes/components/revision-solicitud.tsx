@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ModalConfirmacion } from "@/components/modal-confirmacion";
 import { ModalEdicion } from "@/components/modal-edicion";
+import { useToast } from "@/components/toast";
 import { CLASE_INPUT } from "@/lib/estilos";
 import type { EstadoCompra } from "@/lib/compras";
 import {
@@ -48,18 +49,17 @@ export function RevisionSolicitud({
   estado: EstadoCompra;
 }) {
   const router = useRouter();
+  const { success } = useToast();
   const [modo, setModo] = useState<Revision | null>(null);
   const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
   const [comentario, setComentario] = useState("");
   const [error, setError] = useState("");
-  const [mensaje, setMensaje] = useState("");
   const [pendiente, startTransition] = useTransition();
 
   const pendienteRevision = estado === "pendiente";
 
   function abrir(revision: Revision) {
     setError("");
-    setMensaje("");
     setComentario("");
     setModo(revision);
   }
@@ -84,7 +84,7 @@ export function RevisionSolicitud({
       }
 
       setModo(null);
-      setMensaje(resultado.mensaje ?? "Solicitud revisada.");
+      success(resultado.mensaje ?? "Solicitud revisada.");
       router.refresh();
     });
   }
@@ -150,12 +150,6 @@ export function RevisionSolicitud({
       {!pendienteRevision && (
         <p className="text-xs text-tenue">
           Esta solicitud ya fue revisada.
-        </p>
-      )}
-
-      {mensaje && (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-800">
-          {mensaje}
         </p>
       )}
 

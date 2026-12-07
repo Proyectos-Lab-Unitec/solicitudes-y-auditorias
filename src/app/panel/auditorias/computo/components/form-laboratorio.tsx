@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef } from "react";
+import { useToast } from "@/components/toast";
 import { MAX_COMPUTADORAS } from "@/lib/computo";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
@@ -9,6 +10,7 @@ import { crearLaboratorio } from "../actions";
 const INICIAL: EstadoAccion = { ok: false };
 
 export function FormLaboratorio() {
+  const { success } = useToast();
   const [estado, formAction, pendiente] = useActionState(
     crearLaboratorio,
     INICIAL
@@ -16,8 +18,11 @@ export function FormLaboratorio() {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (estado.ok) formRef.current?.reset();
-  }, [estado]);
+    if (!estado.ok) return;
+
+    formRef.current?.reset();
+    success(estado.mensaje ?? "Laboratorio creado.");
+  }, [estado, success]);
 
   return (
     <form
@@ -103,12 +108,6 @@ export function FormLaboratorio() {
         Se crearán automáticamente las computadoras con el prefijo indicado:
         PC-01, PC-02, …
       </p>
-
-      {estado.mensaje && estado.ok && (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800 sm:col-span-2 lg:col-span-3">
-          {estado.mensaje}
-        </p>
-      )}
 
       {estado.error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-2 lg:col-span-3">

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/toast";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
 import { crearComputadora } from "../actions";
@@ -16,6 +17,7 @@ export function FormComputadora({
   siguienteOrden: number;
 }) {
   const router = useRouter();
+  const { success } = useToast();
   const [estado, formAction, pendiente] = useActionState(
     crearComputadora,
     INICIAL
@@ -23,11 +25,12 @@ export function FormComputadora({
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (estado.ok) {
-      formRef.current?.reset();
-      router.refresh();
-    }
-  }, [estado, router]);
+    if (!estado.ok) return;
+
+    formRef.current?.reset();
+    success(estado.mensaje ?? "Computadora agregada.");
+    router.refresh();
+  }, [estado, router, success]);
 
   return (
     <form
@@ -81,12 +84,6 @@ export function FormComputadora({
       >
         {pendiente ? "Guardando…" : "Agregar computadora"}
       </button>
-
-      {estado.mensaje && estado.ok && (
-        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800 sm:col-span-4">
-          {estado.mensaje}
-        </p>
-      )}
 
       {estado.error && (
         <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 sm:col-span-4">

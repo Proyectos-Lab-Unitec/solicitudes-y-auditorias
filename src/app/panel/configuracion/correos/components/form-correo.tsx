@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { FiPlus } from "react-icons/fi";
+import { useToast } from "@/components/toast";
 import { CORREOS_MAXIMOS } from "@/lib/compras";
 import { CLASE_INPUT_SM } from "@/lib/estilos";
 import type { EstadoAccion } from "@/lib/types";
@@ -14,11 +15,16 @@ export function FormCorreo() {
     agregarCorreo,
     INICIAL
   );
+  const { success } = useToast();
   const formulario = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (estado.ok) formulario.current?.reset();
-  }, [estado]);
+    if (!estado.ok) return;
+
+    formulario.current?.reset();
+
+    if (estado.mensaje) success(estado.mensaje);
+  }, [estado, success]);
 
   return (
     <section className="rounded-xl border border-borde bg-tarjeta p-4 sm:p-5">
@@ -60,9 +66,6 @@ export function FormCorreo() {
 
       {estado.error && (
         <p className="mt-2 text-sm text-red-600">{estado.error}</p>
-      )}
-      {estado.ok && estado.mensaje && (
-        <p className="mt-2 text-sm text-green-700">{estado.mensaje}</p>
       )}
     </section>
   );

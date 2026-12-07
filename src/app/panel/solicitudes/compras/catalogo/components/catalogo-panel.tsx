@@ -7,6 +7,7 @@ import { FiImage, FiPlus, FiTag } from "react-icons/fi";
 import { urlImagenCompra, ITEMS_POR_PAGINA } from "@/lib/compras";
 import { CLASE_INPUT_SM } from "@/lib/estilos";
 import { Paginacion } from "@/components/paginacion";
+import { useToast } from "@/components/toast";
 import { VistaPreviaImagen } from "@/components/vista-previa-imagen";
 import type {
   CategoriaCompra,
@@ -23,11 +24,11 @@ export function CatalogoPanel({
   categorias: CategoriaCompra[];
 }) {
   const router = useRouter();
+  const { success } = useToast();
   const [busqueda, setBusqueda] = useState("");
   const [categoriaId, setCategoriaId] = useState("");
   const [pagina, setPagina] = useState(1);
   const [editando, setEditando] = useState<ItemCatalogo | "nuevo" | null>(null);
-  const [mensaje, setMensaje] = useState("");
 
   const filtrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -68,7 +69,7 @@ export function CatalogoPanel({
   };
 
   function alGuardar(texto: string) {
-    setMensaje(texto);
+    success(texto);
     setEditando(null);
     router.refresh();
   }
@@ -94,12 +95,6 @@ export function CatalogoPanel({
           </div>
         ))}
       </section>
-
-      {mensaje && (
-        <p className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
-          {mensaje}
-        </p>
-      )}
 
       <div className="flex flex-col gap-3 rounded-xl border border-borde bg-tarjeta p-3 sm:flex-row sm:items-center">
         <input
@@ -135,10 +130,7 @@ export function CatalogoPanel({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              setMensaje("");
-              setEditando("nuevo");
-            }}
+            onClick={() => setEditando("nuevo")}
             className="inline-flex items-center gap-2 rounded-lg bg-superficie-azul px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-acento"
           >
             <FiPlus className="size-4" />
@@ -277,10 +269,7 @@ export function CatalogoPanel({
                         <AccionesItem
                           item={item}
                           uso={item.uso}
-                          onEditar={() => {
-                            setMensaje("");
-                            setEditando(item);
-                          }}
+                          onEditar={() => setEditando(item)}
                         />
                       </div>
                     </td>

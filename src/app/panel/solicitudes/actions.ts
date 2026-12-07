@@ -11,6 +11,18 @@ import {
 } from "@/lib/compras";
 import { leerTexto } from "@/lib/formularios";
 import {
+  AUTORIZACION_NOMBRE_MAXIMO,
+  COMENTARIO_MAXIMO as COMENTARIO_DESCARTE_MAXIMO,
+  DOCUMENTO_DETALLE_MAXIMO,
+  DOCUMENTO_NUMERO_MAXIMO,
+  DOCUMENTO_TIPO_MAXIMO,
+  ETIQUETA_MAXIMA,
+  MAX_DOCUMENTOS,
+  MOTIVO_BAJA_MAXIMO,
+  NUMERO_ACTIVO_MAXIMO,
+  SOLICITADO_POR_MAXIMO,
+} from "@/lib/descarte";
+import {
   COMENTARIO_MAXIMO,
   COSTO_MAXIMO,
   esEstadoEjecucion,
@@ -929,6 +941,310 @@ export async function actualizarOrdenMantenimiento(
         error instanceof Error
           ? error.message
           : "No se pudo actualizar la orden.",
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Descarte: revisión y datos del AF-02
+// ---------------------------------------------------------------------------
+
+export type DatosAf02Descarte = {
+  solicitadoPor?: string;
+  fechaSolicitud?: string;
+  autorizacion1Nombre?: string;
+  autorizacion1Fecha?: string;
+  autorizacion2Nombre?: string;
+  autorizacion2Fecha?: string;
+  activos: Array<{
+    id: string;
+    numeroActivoJde?: string;
+    etiqueta?: string;
+    costoOriginal?: string;
+    valorEnLibros?: string;
+    valorVenta?: string;
+    motivoBaja?: string;
+  }>;
+  documentos: Array<{
+    tipoDocumento: string;
+    numeroDocumento?: string;
+    detalle?: string;
+  }>;
+};
+
+function revalidarDescarte(id?: string) {
+  revalidatePath("/panel/solicitudes");
+  revalidatePath("/panel/solicitudes/descarte");
+  revalidatePath("/panel/descarte");
+
+  if (id) {
+    revalidatePath(`/panel/solicitudes/descarte/${id}`);
+    revalidatePath(`/panel/descarte/${id}`);
+  }
+}
+
+function montoAf02(valor: string | undefined, etiqueta: string) {
+  const limpio = (valor ?? "").trim();
+
+  if (!limpio) return { valor: null as number | null };
+
+  const numero = parsearNumero(limpio);
+
+  if (
+    numero === null ||
+    !Number.isFinite(numero) ||
+    numero < 0 ||
+    numero > COSTO_MAXIMO
+  ) {
+    return { error: `${etiqueta} no es un monto válido.` };
+  }
+
+  return { valor: numero };
+}
+
+export async function revisarSolicitudDescarte(
+  id: string,
+  decision: "aprobada" | "devuelta" | "rechazada",
+  comentario: string
+): Promise<EstadoAccion> {
+  const admin = await exigirAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  if (!id) return { ok: false, error: "Solicitud inválida." };
+
+  if (!["aprobada", "devuelta", "rechazada"].includes(decision)) {
+    return { ok: false, error: "Decisión de revisión inválida." };
+  }
+
+  const comentarioLimpio = comentario.trim();
+
+  if (comentarioLimpio.length > COMENTARIO_DESCARTE_MAXIMO) {
+    return {
+      ok: false,
+      error: `El comentario no puede superar ${COMENTARIO_DESCARTE_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (decision !== "aprobada" && comentarioLimpio.length < 5) {
+    return {
+      ok: false,
+      error: "Escribe un comentario de al menos 5 caracteres.",
+    };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.rpc("revisar_solicitud_descarte", {
+      p_solicitud_id: id,
+      p_admin_id: admin.id,
+      p_decision: decision,
+      p_datos: { comentario_admin: comentarioLimpio || null },
+    });
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidarDescarte(id);
+    return {
+      ok: true,
+      mensaje:
+        decision === "aprobada"
+          ? "Solicitud aprobada."
+          : decision === "devuelta"
+            ? "Solicitud devuelta al solicitante."
+            : "Solicitud rechazada.",
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo revisar la solicitud.",
+    };
+  }
+}
+
+export async function actualizarAf02Descarte(
+  id: string,
+  datos: DatosAf02Descarte
+): Promise<EstadoAccion> {
+  const admin = await exigirAdmin();
+  if (!admin) return { ok: false, error: "No autorizado." };
+  if (!id) return { ok: false, error: "Solicitud inválida." };
+
+  const solicitadoPor = (datos.solicitadoPor ?? "").trim();
+  const fechaSolicitud = (datos.fechaSolicitud ?? "").trim();
+  const autorizacion1Nombre = (datos.autorizacion1Nombre ?? "").trim();
+  const autorizacion1Fecha = (datos.autorizacion1Fecha ?? "").trim();
+  const autorizacion2Nombre = (datos.autorizacion2Nombre ?? "").trim();
+  const autorizacion2Fecha = (datos.autorizacion2Fecha ?? "").trim();
+
+  if (solicitadoPor.length > SOLICITADO_POR_MAXIMO) {
+    return {
+      ok: false,
+      error: `El nombre de quien solicita no puede superar ${SOLICITADO_POR_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (fechaSolicitud && !esFechaISO(fechaSolicitud)) {
+    return { ok: false, error: "La fecha de solicitud no es válida." };
+  }
+
+  if (autorizacion1Nombre.length > AUTORIZACION_NOMBRE_MAXIMO) {
+    return {
+      ok: false,
+      error: `El nombre de la autorización 1 no puede superar ${AUTORIZACION_NOMBRE_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (autorizacion1Fecha && !esFechaISO(autorizacion1Fecha)) {
+    return { ok: false, error: "La fecha de la autorización 1 no es válida." };
+  }
+
+  if (autorizacion2Nombre.length > AUTORIZACION_NOMBRE_MAXIMO) {
+    return {
+      ok: false,
+      error: `El nombre de la autorización 2 no puede superar ${AUTORIZACION_NOMBRE_MAXIMO} caracteres.`,
+    };
+  }
+
+  if (autorizacion2Fecha && !esFechaISO(autorizacion2Fecha)) {
+    return { ok: false, error: "La fecha de la autorización 2 no es válida." };
+  }
+
+  if (!Array.isArray(datos.activos)) {
+    return { ok: false, error: "Los activos del AF-02 no son válidos." };
+  }
+
+  const activos: Array<Record<string, unknown>> = [];
+
+  for (const activo of datos.activos) {
+    const activoId = (activo.id ?? "").trim();
+
+    if (!activoId) {
+      return { ok: false, error: "Hay un activo sin identificador." };
+    }
+
+    const numeroActivo = (activo.numeroActivoJde ?? "").trim();
+    const etiqueta = (activo.etiqueta ?? "").trim();
+    const motivo = (activo.motivoBaja ?? "").trim();
+
+    if (numeroActivo.length > NUMERO_ACTIVO_MAXIMO) {
+      return {
+        ok: false,
+        error: `El número de activo no puede superar ${NUMERO_ACTIVO_MAXIMO} caracteres.`,
+      };
+    }
+
+    if (etiqueta.length > ETIQUETA_MAXIMA) {
+      return {
+        ok: false,
+        error: `La etiqueta no puede superar ${ETIQUETA_MAXIMA} caracteres.`,
+      };
+    }
+
+    if (motivo.length > MOTIVO_BAJA_MAXIMO) {
+      return {
+        ok: false,
+        error: `El motivo del activo no puede superar ${MOTIVO_BAJA_MAXIMO} caracteres.`,
+      };
+    }
+
+    const costo = montoAf02(activo.costoOriginal, "El costo original");
+    if (costo.error) return { ok: false, error: costo.error };
+
+    const libros = montoAf02(activo.valorEnLibros, "El valor en libros");
+    if (libros.error) return { ok: false, error: libros.error };
+
+    const venta = montoAf02(activo.valorVenta, "El valor de venta");
+    if (venta.error) return { ok: false, error: venta.error };
+
+    activos.push({
+      id: activoId,
+      numero_activo_jde: numeroActivo || null,
+      etiqueta: etiqueta || null,
+      costo_original: costo.valor,
+      valor_en_libros: libros.valor,
+      valor_venta: venta.valor,
+      motivo_baja: motivo || null,
+    });
+  }
+
+  const documentos: Array<{
+    tipo_documento: string;
+    numero_documento: string | null;
+    detalle: string | null;
+  }> = [];
+
+  for (const documento of datos.documentos ?? []) {
+    const tipo = (documento.tipoDocumento ?? "").trim();
+    const numero = (documento.numeroDocumento ?? "").trim();
+    const detalle = (documento.detalle ?? "").trim();
+
+    if (!tipo && !numero && !detalle) continue;
+
+    if (tipo.length < 2 || tipo.length > DOCUMENTO_TIPO_MAXIMO) {
+      return {
+        ok: false,
+        error: `El tipo de documento debe tener entre 2 y ${DOCUMENTO_TIPO_MAXIMO} caracteres.`,
+      };
+    }
+
+    if (numero.length > DOCUMENTO_NUMERO_MAXIMO) {
+      return {
+        ok: false,
+        error: `El número de documento no puede superar ${DOCUMENTO_NUMERO_MAXIMO} caracteres.`,
+      };
+    }
+
+    if (detalle.length > DOCUMENTO_DETALLE_MAXIMO) {
+      return {
+        ok: false,
+        error: `El detalle del documento no puede superar ${DOCUMENTO_DETALLE_MAXIMO} caracteres.`,
+      };
+    }
+
+    documentos.push({
+      tipo_documento: tipo,
+      numero_documento: numero || null,
+      detalle: detalle || null,
+    });
+  }
+
+  if (documentos.length > MAX_DOCUMENTOS) {
+    return {
+      ok: false,
+      error: `Una solicitud no puede tener más de ${MAX_DOCUMENTOS} documentos.`,
+    };
+  }
+
+  try {
+    const supabase = createAdminClient();
+    const { error } = await supabase.rpc("actualizar_af02_descarte", {
+      p_solicitud_id: id,
+      p_admin_id: admin.id,
+      p_datos: {
+        solicitado_por: solicitadoPor || null,
+        fecha_solicitud: fechaSolicitud || null,
+        autorizacion_1_nombre: autorizacion1Nombre || null,
+        autorizacion_1_fecha: autorizacion1Fecha || null,
+        autorizacion_2_nombre: autorizacion2Nombre || null,
+        autorizacion_2_fecha: autorizacion2Fecha || null,
+      },
+      p_activos: activos,
+      p_documentos: documentos,
+    });
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidarDescarte(id);
+    return { ok: true, mensaje: "Datos del AF-02 guardados." };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudieron guardar los datos del AF-02.",
     };
   }
 }
