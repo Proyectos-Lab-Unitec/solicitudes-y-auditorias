@@ -44,8 +44,9 @@ export default async function NuevaSolicitudDescartePage() {
           Nueva solicitud de descarte
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-tenue">
-          Registra los activos que se darán de baja, el motivo y los documentos
-          de soporte. La solicitud quedará pendiente de revisión.
+          Registra los campos editables del AF-02: fecha, activos, cantidad,
+          descripción, motivo y etiqueta. La solicitud quedará pendiente de
+          revisión.
         </p>
       </section>
 

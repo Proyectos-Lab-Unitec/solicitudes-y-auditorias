@@ -18,7 +18,7 @@ const CONFIG: Record<
     titulo: "Aprobar solicitud",
     etiqueta: "Revisión / Aprobar",
     descripcion:
-      "La solicitud quedará aprobada y podrás completar los datos del AF-02.",
+      "La solicitud quedará aprobada y podrás completar los campos editables del AF-02.",
     boton: "Aprobar",
   },
   devuelta: {
