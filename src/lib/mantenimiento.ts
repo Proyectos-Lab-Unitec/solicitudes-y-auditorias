@@ -107,7 +107,7 @@ export const ETIQUETA_ESTADO_EQUIPO: Record<EstadoEquipo, string> = {
 export const ETIQUETA_GARANTIA: Record<Garantia, string> = {
   si: "Sí",
   no: "No",
-  no_sabe: "No sé",
+  no_sabe: "Se desconoce",
 };
 
 export const ETIQUETA_PERIODICIDAD: Record<Periodicidad, string> = {
@@ -132,7 +132,7 @@ export const ETIQUETA_ACTIVIDAD: Record<ActividadPreventiva, string> = {
 export const ETIQUETA_SI_NO: Record<RespuestaSiNo, string> = {
   si: "Sí",
   no: "No",
-  no_sabe: "No sé",
+  no_sabe: "Se desconoce",
 };
 
 export const ETIQUETA_RESULTADO_ORDEN: Record<ResultadoOrden, string> = {
