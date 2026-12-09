@@ -375,10 +375,16 @@ coma).
 | `/panel/configuracion/laboratorios` | Catálogo global de laboratorios (solo admin) |
 | `/panel/configuracion/correos` | Destinatarios de las notificaciones de compras (solo admin) |
 | `/api/solicitudes/[id]/documento` | Descarga del formulario Word de una solicitud |
+| `/api/auditorias/5s/[id]/excel` | Descarga la auditoría 5S en Excel |
+| `/api/auditorias/seguridad/[id]/excel` | Descarga la auditoría de seguridad en Excel |
 | `/panel/mantenimiento` | Solicitudes de mantenimiento (usuario) |
 | `/panel/descarte` | Solicitudes de descarte (usuario) |
 | `/panel/auditorias/5s` | Auditorías 5S (admin y consultor) |
+| `/panel/auditorias/5s/[id]` | Ejecución y detalle de una auditoría 5S |
+| `/panel/auditorias/5s/catalogo` | Catálogo de criterios 5S (solo admin) |
 | `/panel/auditorias/seguridad` | Auditorías de seguridad (admin y consultor) |
+| `/panel/auditorias/seguridad/[id]` | Ejecución y detalle de una auditoría de seguridad |
+| `/panel/auditorias/seguridad/catalogo` | Catálogo de riesgos por laboratorio (solo admin) |
 | `/panel/auditorias/computo` | Auditorías de cómputo (admin, consultor y checklist) |
 | `/panel/auditorias/computo/laboratorios/[id]` | Detalle del laboratorio: computadoras y edición (solo checklist escribe) |
 | `/panel/configuracion/trimestres` | Fechas de inicio de Q1–Q4 por año (admin y checklist editan) |
@@ -533,6 +539,27 @@ Antes de descargar se muestra un aviso con la lista de laboratorios activos que
 todavía no tienen registro para la semana elegida; esas hojas se exportan como
 plantilla.
 
+### Flujo de auditorías 5S y de seguridad
+
+Ambos módulos usan el catálogo global `laboratorios` y siguen el mismo ciclo:
+
+1. El `admin` crea la auditoría con laboratorio y fecha.
+2. El sistema guarda una copia de los criterios o riesgos activos para que el
+   histórico no cambie si el catálogo se edita después.
+3. El `admin` captura puntajes, hallazgos y observaciones.
+4. Al completar, se guardan los totales y la auditoría queda inmutable.
+5. El `admin` puede reabrirla si necesita corregir algo.
+6. El `consultor` ve todo en modo solo lectura.
+
+**5S:** cinco pasos con pesos 20/25/15/15/15. Cada criterio vale hasta 5 puntos.
+El total se normaliza sobre 100% y el Excel se genera con el formato original de
+`Recursos/Auditorias 5's/`.
+
+**Seguridad:** catálogo de actos y condiciones inseguras por laboratorio, con
+pesos de 1 a 5. El cumplimiento se calcula como
+`(1 − peso detectado / peso aplicable) × 100`; los riesgos “no aplica” no
+suman al denominador. El Excel incluye la matriz evaluada y el plan de acción.
+
 ## Integración con LabHub
 
 Cada módulo se publica como una **tarjeta individual** en LabHub. La tarjeta
@@ -598,6 +625,6 @@ npm run db:rls
 - [x] Notificación automática por correo y configuración de destinatarios
 - [ ] Módulo de mantenimiento
 - [ ] Módulo de descarte
-- [ ] Auditorías 5S
-- [ ] Auditorías de seguridad
+- [x] Auditorías 5S
+- [x] Auditorías de seguridad
 - [x] Auditorías de cómputo

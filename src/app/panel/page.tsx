@@ -88,7 +88,7 @@ const TARJETAS: Tarjeta[] = [
     titulo: "Auditorías 5S",
     descripcion: "Ejecuta auditorías 5S con criterios editables.",
     icono: FiCheckSquare,
-    listo: false,
+    listo: true,
   },
   {
     modulo: "auditorias-seguridad",
@@ -97,7 +97,7 @@ const TARJETAS: Tarjeta[] = [
     titulo: "Auditorías de seguridad",
     descripcion: "Audita actos y condiciones inseguras por laboratorio.",
     icono: FiShield,
-    listo: false,
+    listo: true,
   },
   {
     modulo: "auditorias-computo",
