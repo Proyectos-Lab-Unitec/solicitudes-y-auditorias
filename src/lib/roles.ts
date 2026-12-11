@@ -30,7 +30,8 @@ export const ETIQUETA_ROL: Record<Rol, string> = {
 export const DESCRIPCION_ROL: Record<Rol, string> = {
   admin:
     "Administración, catálogos, revisión de solicitudes y auditorías 5S, de seguridad y de cómputo",
-  usuario: "Jefe de área / Instructor: compras, mantenimiento y descarte",
+  usuario:
+    "Jefe de área / Instructor: compras, mantenimiento, descarte y auditorías 5S y de seguridad",
   consultor: "Consulta de solo lectura",
   checklist: "Auditorías de cómputo",
 };
@@ -38,10 +39,10 @@ export const DESCRIPCION_ROL: Record<Rol, string> = {
 /**
  * Módulos visibles por rol.
  *
- * El admin administra usuarios y el flujo de aprobación de solicitudes, y
- * ejecuta las auditorías 5S y de seguridad. El usuario operativo genera las
- * solicitudes. Checklist solo trabaja con auditorías de cómputo. El consultor
- * ve todo en modo lectura.
+ * El admin administra usuarios, catálogos y el flujo de aprobación de
+ * solicitudes. El usuario operativo genera las solicitudes y también ejecuta
+ * auditorías 5S y de seguridad. Checklist solo trabaja con auditorías de
+ * cómputo. El consultor ve todo en modo lectura.
  */
 export const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
   admin: [
@@ -54,7 +55,13 @@ export const MODULOS_POR_ROL: Record<Rol, Modulo[]> = {
     "configuracion-laboratorios",
     "configuracion-correos",
   ],
-  usuario: ["compras", "mantenimiento", "descarte"],
+  usuario: [
+    "compras",
+    "mantenimiento",
+    "descarte",
+    "auditorias-5s",
+    "auditorias-seguridad",
+  ],
   checklist: ["auditorias-computo", "configuracion-trimestres"],
   consultor: [
     "compras",

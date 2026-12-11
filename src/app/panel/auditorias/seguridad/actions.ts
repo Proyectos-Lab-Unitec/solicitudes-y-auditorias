@@ -23,6 +23,13 @@ async function exigirAdmin() {
   return perfil;
 }
 
+async function exigirEditor() {
+  const perfil = await getPerfilActual();
+  if (!perfil || !perfil.activo) return null;
+  if (perfil.rol !== "admin" && perfil.rol !== "usuario") return null;
+  return perfil;
+}
+
 function revalidar(id?: string) {
   revalidatePath("/panel/auditorias/seguridad");
   if (id) revalidatePath(`/panel/auditorias/seguridad/${id}`);
@@ -31,7 +38,7 @@ function revalidar(id?: string) {
 export async function crearAuditoriaSeguridad(
   formData: FormData
 ): Promise<ResultadoAuditoriaSeguridad> {
-  const perfil = await exigirAdmin();
+  const perfil = await exigirEditor();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
   const laboratorioId = leerTexto(formData, "laboratorio_id");
@@ -159,13 +166,17 @@ export async function crearAuditoriaSeguridad(
   }
 }
 
-export type RespuestaSeguridadEntrada = {
-  id: string;
-  evaluacion: string;
+export type HallazgoSeguridadEntrada = {
   hallazgo: string;
   accion: string;
   responsable: string;
   fechaCompromiso: string;
+};
+
+export type RespuestaSeguridadEntrada = {
+  id: string;
+  evaluacion: string;
+  hallazgos: HallazgoSeguridadEntrada[];
 };
 
 export async function guardarAuditoriaSeguridad(
@@ -174,7 +185,7 @@ export async function guardarAuditoriaSeguridad(
   observaciones: string,
   completar: boolean
 ): Promise<EstadoAccion> {
-  const perfil = await exigirAdmin();
+  const perfil = await exigirEditor();
   if (!perfil) return { ok: false, error: "No autorizado." };
   if (!auditoriaId) return { ok: false, error: "Auditoría inválida." };
 
@@ -227,37 +238,57 @@ export async function guardarAuditoriaSeguridad(
       }
 
       const evaluacion = respuesta.evaluacion as EvaluacionSeguridad;
-      const hallazgo = respuesta.hallazgo.trim();
-      const accion = respuesta.accion.trim();
-      const responsable = respuesta.responsable.trim();
-      const fechaCompromiso = respuesta.fechaCompromiso.trim();
+      const hallazgosEntrada = Array.isArray(respuesta.hallazgos)
+        ? respuesta.hallazgos
+        : [];
 
-      if (evaluacion === "no_cumple" && hallazgo.length < 5) {
+      const hallazgos = hallazgosEntrada
+        .map((hallazgo) => ({
+          hallazgo: String(hallazgo.hallazgo ?? "").trim(),
+          accion: String(hallazgo.accion ?? "").trim(),
+          responsable: String(hallazgo.responsable ?? "").trim(),
+          fechaCompromiso: String(hallazgo.fechaCompromiso ?? "").trim(),
+        }))
+        .filter(
+          (hallazgo) =>
+            hallazgo.hallazgo ||
+            hallazgo.accion ||
+            hallazgo.responsable ||
+            hallazgo.fechaCompromiso
+        );
+
+      for (const hallazgo of hallazgos) {
+        if (hallazgo.hallazgo.length > 2000) {
+          return { ok: false, error: "Un hallazgo supera los 2000 caracteres." };
+        }
+
+        if (hallazgo.accion.length > 2000) {
+          return { ok: false, error: "Una acción supera los 2000 caracteres." };
+        }
+
+        if (hallazgo.responsable.length > 120) {
+          return {
+            ok: false,
+            error: "Un responsable supera los 120 caracteres.",
+          };
+        }
+
+        if (hallazgo.fechaCompromiso && !esFechaISO(hallazgo.fechaCompromiso)) {
+          return { ok: false, error: "Hay una fecha de compromiso inválida." };
+        }
+      }
+
+      // El borrador se guarda tal como va. Solo al completar se exige que cada
+      // riesgo marcado como "No cumple" tenga al menos un hallazgo.
+      if (completar && evaluacion === "no_cumple" && hallazgos.length === 0) {
         return {
           ok: false,
           error:
-            "Cada riesgo marcado como “No cumple” necesita un hallazgo de al menos 5 caracteres.",
+            "Cada riesgo marcado como “No cumple” necesita al menos un hallazgo para completar la auditoría.",
         };
       }
 
-      if (hallazgo.length > 2000) {
-        return { ok: false, error: "Un hallazgo supera los 2000 caracteres." };
-      }
-
-      if (accion.length > 2000) {
-        return { ok: false, error: "Una acción supera los 2000 caracteres." };
-      }
-
-      if (responsable.length > 120) {
-        return {
-          ok: false,
-          error: "Un responsable supera los 120 caracteres.",
-        };
-      }
-
-      if (fechaCompromiso && !esFechaISO(fechaCompromiso)) {
-        return { ok: false, error: "Hay una fecha de compromiso inválida." };
-      }
+      const primero = hallazgos[0];
 
       filas.push({
         id: actual.id,
@@ -267,10 +298,11 @@ export async function guardarAuditoriaSeguridad(
         peso_original: actual.peso_original,
         peso_aplicado: actual.peso_aplicado,
         evaluacion,
-        hallazgo: hallazgo || null,
-        accion: accion || null,
-        responsable: responsable || null,
-        fecha_compromiso: fechaCompromiso || null,
+        hallazgo: primero?.hallazgo || null,
+        accion: primero?.accion || null,
+        responsable: primero?.responsable || null,
+        fecha_compromiso: primero?.fechaCompromiso || null,
+        hallazgos,
         orden: actual.orden,
       });
 
@@ -342,7 +374,7 @@ export async function guardarAuditoriaSeguridad(
 export async function reabrirAuditoriaSeguridad(
   auditoriaId: string
 ): Promise<EstadoAccion> {
-  const perfil = await exigirAdmin();
+  const perfil = await exigirEditor();
   if (!perfil) return { ok: false, error: "No autorizado." };
   if (!auditoriaId) return { ok: false, error: "Auditoría inválida." };
 

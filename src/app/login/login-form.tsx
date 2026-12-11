@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FiLoader } from "react-icons/fi";
 import { CLASE_INPUT } from "@/lib/estilos";
 import { puedeVerRuta } from "@/lib/rutas";
 import { createClient, supabaseConfigurado } from "@/lib/supabase/client";
@@ -41,6 +42,7 @@ export function LoginForm({
 
     setCargando(true);
     setError("");
+    let redirigiendo = false;
 
     try {
       if (!supabaseConfigurado()) {
@@ -87,6 +89,10 @@ export function LoginForm({
       const destino = puedeVerRuta(perfil.rol as Rol, next) ? next : "/panel";
       router.push(destino);
       router.refresh();
+
+      // Mantiene el botón bloqueado mientras el panel termina de cargar.
+      redirigiendo = true;
+      window.setTimeout(() => setCargando(false), 15_000);
     } catch (err) {
       const mensaje =
         err instanceof Error ? err.message : "Error al iniciar sesión.";
@@ -102,7 +108,7 @@ export function LoginForm({
         // La sesión a medias se ignora; lo importante es liberar el botón.
       }
     } finally {
-      setCargando(false);
+      if (!redirigiendo) setCargando(false);
     }
   }
 
@@ -183,8 +189,9 @@ export function LoginForm({
         <button
           type="submit"
           disabled={cargando}
-          className="w-full rounded-lg bg-superficie-azul py-3 text-base font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-superficie-azul py-3 text-base font-semibold text-white transition-colors hover:bg-acento disabled:cursor-not-allowed disabled:opacity-60"
         >
+          {cargando && <FiLoader className="size-5 animate-spin" />}
           {cargando ? "Iniciando sesión…" : "Iniciar sesión"}
         </button>
       </form>

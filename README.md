@@ -93,6 +93,8 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0018_compras_proveedor_unidad.sql` | proveedor y unidad opcional; admin crea solicitudes |
 | `0019_correos_compra.sql` | destinatarios de notificación e historial de envíos |
 | `0020_trimestres_service_role.sql` | grants de `service_role` en `trimestres_config` y defaults para tablas nuevas |
+| `0024_auditorias_5s_seguridad.sql` | auditorías 5S y de seguridad, catálogos, RLS y semillas |
+| `0025_auditorias_usuario_hallazgos.sql` | rol usuario en auditorías y varios hallazgos por riesgo |
 
 En local:
 
@@ -316,7 +318,7 @@ directamente** desde el panel, con una contraseña temporal y el rol asignado.
 | Rol | Acceso |
 | --- | --- |
 | `admin` | Panel de administración (usuarios, bandeja de compras, catálogo de ítems y laboratorios globales), auditorías 5S, de seguridad y de cómputo; configuración de trimestres. |
-| `usuario` | Jefe de área / Instructor: solicitudes de compra, mantenimiento y descarte. |
+| `usuario` | Jefe de área / Instructor: solicitudes de compra, mantenimiento, descarte y auditorías 5S y de seguridad. Los catálogos siguen reservados al admin. |
 | `consultor` | Solo lectura de los módulos. |
 | `checklist` | Auditorías de cómputo: laboratorios, ítems, registro semanal y configuración de trimestres. |
 

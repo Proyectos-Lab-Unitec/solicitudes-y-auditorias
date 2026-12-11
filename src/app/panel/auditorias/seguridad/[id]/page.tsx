@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { FiArrowLeft, FiDownload } from "react-icons/fi";
+import { FiArrowLeft } from "react-icons/fi";
+import { BotonDescarga } from "@/components/boton-descarga";
 import { BadgeEstadoAuditoria } from "@/components/estado-auditoria";
 import { requireModulo } from "@/lib/auth";
 import {
@@ -73,7 +74,7 @@ export default async function AuditoriaSeguridadDetallePage({
       ? perfiles.find((item) => item.id === auditoria.auditor_id)?.nombre
       : null) ??
     "—";
-  const esAdmin = perfil.rol === "admin";
+  const puedeEditar = perfil.rol === "admin" || perfil.rol === "usuario";
   const nivel = nivelSeguridad(auditoria.cumplimiento);
 
   return (
@@ -111,13 +112,12 @@ export default async function AuditoriaSeguridadDetallePage({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <a
+            <BotonDescarga
               href={`/api/auditorias/seguridad/${auditoria.id}/excel`}
               className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2 text-sm font-medium text-tenue transition hover:bg-superficie-clara hover:text-texto"
             >
-              <FiDownload className="size-4" />
               Descargar Excel
-            </a>
+            </BotonDescarga>
           </div>
         </div>
       </section>
@@ -126,7 +126,7 @@ export default async function AuditoriaSeguridadDetallePage({
         auditoria={auditoria as AuditoriaSeguridadFila}
         laboratorio={laboratorio}
         respuestas={respuestas}
-        soloLectura={!esAdmin}
+        soloLectura={!puedeEditar}
       />
     </div>
   );

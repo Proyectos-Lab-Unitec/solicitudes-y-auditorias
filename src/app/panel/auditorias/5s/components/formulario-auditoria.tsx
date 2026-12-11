@@ -2,10 +2,16 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FiCheck, FiRotateCcw, FiSave } from "react-icons/fi";
+import {
+  FiCheck,
+  FiLoader,
+  FiRotateCcw,
+  FiSave,
+} from "react-icons/fi";
 import { useToast } from "@/components/toast";
 import {
   calcular5S,
+  etiquetaPaso5S,
   formatearPorcentaje,
   nivel5S,
   type Auditoria5SFila,
@@ -15,6 +21,7 @@ import {
 } from "@/lib/auditorias";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT } from "@/lib/estilos";
 import { guardarAuditoria5s, reabrirAuditoria5s } from "../actions";
+import { GraficoTelarana } from "./grafico-telarana";
 
 type RespuestaEditable = {
   paso: number;
@@ -182,6 +189,21 @@ export function FormularioAuditoria5S({
         </div>
       </section>
 
+      <section className="rounded-xl border border-borde bg-tarjeta p-5">
+        <div className="mb-2">
+          <p className="etiqueta-tecnica text-[9px] text-acento">
+            Gráfico de telaraña
+          </p>
+          <h2 className="mt-1 text-base font-semibold text-texto">
+            Comportamiento de las 5S
+          </h2>
+          <p className="mt-1 text-xs text-tenue">
+            Cada eje muestra el porcentaje obtenido en la S correspondiente.
+          </p>
+        </div>
+        <GraficoTelarana datos={resultado.pasos} />
+      </section>
+
       <div className="space-y-4">
         {pasosOrdenados.map((paso) => {
           const propias = filas
@@ -199,7 +221,7 @@ export function FormularioAuditoria5S({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-borde px-4 py-3">
                 <div>
                   <p className="etiqueta-tecnica text-[9px] text-acento">
-                    Paso {paso.paso}
+                    {etiquetaPaso5S(paso.paso)}
                   </p>
                   <h3 className="text-base font-semibold text-texto">
                     {paso.nombre}
@@ -309,7 +331,7 @@ export function FormularioAuditoria5S({
 
                 {propias.length === 0 && (
                   <p className="px-4 py-4 text-sm text-tenue">
-                    Este paso no tiene criterios activos.
+                    Esta S no tiene criterios activos.
                   </p>
                 )}
               </div>
@@ -352,7 +374,11 @@ export function FormularioAuditoria5S({
                 disabled={pendiente}
                 className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-4 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara disabled:opacity-60"
               >
-                <FiSave className="size-4" />
+                {pendiente ? (
+                  <FiLoader className="size-4 animate-spin" />
+                ) : (
+                  <FiSave className="size-4" />
+                )}
                 {pendiente ? "Guardando…" : "Guardar borrador"}
               </button>
               <button
@@ -361,7 +387,11 @@ export function FormularioAuditoria5S({
                 disabled={pendiente}
                 className={`inline-flex items-center gap-2 ${CLASE_BOTON_PRIMARIO}`}
               >
-                <FiCheck className="size-4" />
+                {pendiente ? (
+                  <FiLoader className="size-4 animate-spin" />
+                ) : (
+                  <FiCheck className="size-4" />
+                )}
                 {pendiente ? "Guardando…" : "Completar auditoría"}
               </button>
             </>
@@ -374,7 +404,11 @@ export function FormularioAuditoria5S({
               disabled={reabriendo}
               className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
             >
-              <FiRotateCcw className="size-4" />
+              {reabriendo ? (
+                <FiLoader className="size-4 animate-spin" />
+              ) : (
+                <FiRotateCcw className="size-4" />
+              )}
               {reabriendo ? "Reabriendo…" : "Reabrir para edición"}
             </button>
           )}

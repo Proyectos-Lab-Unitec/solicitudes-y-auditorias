@@ -141,6 +141,13 @@ export type AuditoriaSeguridadFila = {
   creado_en: string;
 };
 
+export type HallazgoSeguridad = {
+  hallazgo: string;
+  accion: string;
+  responsable: string;
+  fechaCompromiso: string;
+};
+
 export type RespuestaSeguridadFila = {
   id: string;
   auditoria_id: string;
@@ -155,6 +162,7 @@ export type RespuestaSeguridadFila = {
   accion: string | null;
   responsable: string | null;
   fecha_compromiso: string | null;
+  hallazgos: HallazgoSeguridad[] | null;
   orden: number;
 };
 
@@ -283,6 +291,11 @@ export function calcularSeguridad(
     evaluadas: evaluadas.length,
     total: respuestas.length,
   };
+}
+
+/** Etiqueta corta de una S: S1, S2, ... S5. */
+export function etiquetaPaso5S(paso: number) {
+  return `S${paso}`;
 }
 
 export function nivel5S(porcentaje: number) {

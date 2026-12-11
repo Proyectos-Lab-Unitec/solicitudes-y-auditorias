@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { FiArrowLeft, FiPlus, FiSave, FiTrash2 } from "react-icons/fi";
+import { BotonEnviar } from "@/components/boton-enviar";
 import { requireModulo } from "@/lib/auth";
 import {
   CATEGORIAS_SEGURIDAD,
@@ -200,21 +201,21 @@ export default async function CatalogoSeguridadPage({
                         Activo
                       </label>
                       <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          aria-label="Guardar riesgo"
-                          className="rounded-lg border border-borde bg-white p-2.5 text-tenue transition hover:bg-superficie-clara"
+                        <BotonEnviar
+                          ariaLabel="Guardar riesgo"
+                          pendingText=""
+                          className="rounded-lg border border-borde bg-white p-2.5 text-tenue transition hover:bg-superficie-clara disabled:opacity-60"
                         >
                           <FiSave className="size-4" />
-                        </button>
-                        <button
-                          type="submit"
+                        </BotonEnviar>
+                        <BotonEnviar
                           formAction={eliminarRiesgoSeguridad}
-                          aria-label="Eliminar riesgo"
-                          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-700 transition hover:bg-red-100"
+                          ariaLabel="Eliminar riesgo"
+                          pendingText=""
+                          className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-700 transition hover:bg-red-100 disabled:opacity-60"
                         >
                           <FiTrash2 className="size-4" />
-                        </button>
+                        </BotonEnviar>
                       </div>
                     </form>
                   ))}
@@ -263,13 +264,13 @@ export default async function CatalogoSeguridadPage({
                       />
                       Activo
                     </label>
-                    <button
-                      type="submit"
-                      className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara"
+                    <BotonEnviar
+                      className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara disabled:opacity-60"
+                      pendingText="Agregando…"
                     >
                       <FiPlus className="size-4" />
                       Agregar
-                    </button>
+                    </BotonEnviar>
                   </form>
                 </div>
               </section>

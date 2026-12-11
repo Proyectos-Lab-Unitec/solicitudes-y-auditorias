@@ -20,6 +20,13 @@ async function exigirAdmin() {
   return perfil;
 }
 
+async function exigirEditor() {
+  const perfil = await getPerfilActual();
+  if (!perfil || !perfil.activo) return null;
+  if (perfil.rol !== "admin" && perfil.rol !== "usuario") return null;
+  return perfil;
+}
+
 function revalidar(id?: string) {
   revalidatePath("/panel/auditorias/5s");
   if (id) revalidatePath(`/panel/auditorias/5s/${id}`);
@@ -36,7 +43,7 @@ const MAX_CRITERIOS_POR_PASO: Record<number, number> = {
 export async function crearAuditoria5s(
   formData: FormData
 ): Promise<ResultadoAuditoria5S> {
-  const perfil = await exigirAdmin();
+  const perfil = await exigirEditor();
   if (!perfil) return { ok: false, error: "No autorizado." };
 
   const laboratorioId = leerTexto(formData, "laboratorio_id");
@@ -194,7 +201,7 @@ export async function guardarAuditoria5s(
   observaciones: string,
   completar: boolean
 ): Promise<EstadoAccion> {
-  const perfil = await exigirAdmin();
+  const perfil = await exigirEditor();
   if (!perfil) return { ok: false, error: "No autorizado." };
   if (!auditoriaId) return { ok: false, error: "Auditoría inválida." };
 
@@ -350,7 +357,7 @@ export async function guardarAuditoria5s(
 export async function reabrirAuditoria5s(
   auditoriaId: string
 ): Promise<EstadoAccion> {
-  const perfil = await exigirAdmin();
+  const perfil = await exigirEditor();
   if (!perfil) return { ok: false, error: "No autorizado." };
   if (!auditoriaId) return { ok: false, error: "Auditoría inválida." };
 
@@ -391,11 +398,11 @@ export async function guardarPaso5S(formData: FormData): Promise<void> {
   const activo = formData.get("activo") === "on";
 
   if (!Number.isInteger(paso) || paso < 1 || paso > 5) {
-    volverCatalogo("El paso no es válido.");
+    volverCatalogo("La S no es válida.");
   }
 
   if (nombre.length < 3 || nombre.length > 80) {
-    volverCatalogo("El nombre del paso debe tener entre 3 y 80 caracteres.");
+    volverCatalogo("El nombre de la S debe tener entre 3 y 80 caracteres.");
   }
 
   if (!Number.isFinite(peso) || peso <= 0 || peso > 100) {
@@ -426,7 +433,7 @@ export async function guardarCriterio5S(formData: FormData): Promise<void> {
   const activo = formData.get("activo") === "on";
 
   if (!Number.isInteger(paso) || paso < 1 || paso > 5) {
-    volverCatalogo("El paso no es válido.");
+    volverCatalogo("La S no es válida.");
   }
 
   if (texto.length < 5 || texto.length > 500) {
@@ -463,7 +470,7 @@ export async function guardarCriterio5S(formData: FormData): Promise<void> {
     const limite = MAX_CRITERIOS_POR_PASO[paso] ?? 3;
     if ((existentes ?? []).length >= limite) {
       volverCatalogo(
-        `El formato original admite hasta ${limite} criterios en el paso ${paso}.`
+        `El formato original admite hasta ${limite} criterios en la S${paso}.`
       );
     }
 

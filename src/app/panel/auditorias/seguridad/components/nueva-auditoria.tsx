@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FiPlus } from "react-icons/fi";
+import { FiLoader, FiPlus } from "react-icons/fi";
 import { fechaHoy, type LaboratorioAuditoria } from "@/lib/auditorias";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT } from "@/lib/estilos";
 import { crearAuditoriaSeguridad } from "../actions";
@@ -114,7 +114,11 @@ export function NuevaAuditoriaSeguridad({
           disabled={pendiente || laboratorios.length === 0}
           className={`inline-flex items-center gap-2 ${CLASE_BOTON_PRIMARIO}`}
         >
-          <FiPlus className="size-4" />
+          {pendiente ? (
+            <FiLoader className="size-4 animate-spin" />
+          ) : (
+            <FiPlus className="size-4" />
+          )}
           {pendiente ? "Creando…" : "Crear auditoría"}
         </button>
       </div>

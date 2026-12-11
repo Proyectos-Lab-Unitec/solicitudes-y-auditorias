@@ -9,6 +9,7 @@ import {
   FiCheckSquare,
   FiHome,
   FiInbox,
+  FiLoader,
   FiLogOut,
   FiMail,
   FiMapPin,
@@ -260,7 +261,11 @@ export function PanelShell({
             disabled={saliendo}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-blue-200 transition-colors hover:bg-white/5 hover:text-white disabled:opacity-60"
           >
-            <FiLogOut className="size-4" />
+            {saliendo ? (
+              <FiLoader className="size-4 animate-spin" />
+            ) : (
+              <FiLogOut className="size-4" />
+            )}
             {saliendo ? "Saliendo…" : "Cerrar sesión"}
           </button>
         </div>

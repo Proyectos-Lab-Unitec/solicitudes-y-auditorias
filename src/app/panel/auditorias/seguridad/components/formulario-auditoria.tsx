@@ -2,7 +2,14 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { FiCheck, FiRotateCcw, FiSave } from "react-icons/fi";
+import {
+  FiCheck,
+  FiLoader,
+  FiPlus,
+  FiRotateCcw,
+  FiSave,
+  FiTrash2,
+} from "react-icons/fi";
 import { useToast } from "@/components/toast";
 import {
   calcularSeguridad,
@@ -15,11 +22,14 @@ import {
   type AuditoriaSeguridadFila,
   type CategoriaSeguridad,
   type EvaluacionSeguridad,
+  type HallazgoSeguridad,
   type LaboratorioAuditoria,
   type RespuestaSeguridadFila,
 } from "@/lib/auditorias";
 import { CLASE_BOTON_PRIMARIO, CLASE_INPUT } from "@/lib/estilos";
 import { guardarAuditoriaSeguridad, reabrirAuditoriaSeguridad } from "../actions";
+
+type HallazgoEditable = HallazgoSeguridad;
 
 type RespuestaEditable = {
   id: string;
@@ -28,13 +38,34 @@ type RespuestaEditable = {
   peso: number;
   orden: number;
   evaluacion: EvaluacionSeguridad;
-  hallazgo: string;
-  accion: string;
-  responsable: string;
-  fechaCompromiso: string;
+  hallazgos: HallazgoEditable[];
+};
+
+const HALLAZGO_VACIO: HallazgoEditable = {
+  hallazgo: "",
+  accion: "",
+  responsable: "",
+  fechaCompromiso: "",
 };
 
 function aEditable(respuesta: RespuestaSeguridadFila): RespuestaEditable {
+  const guardados =
+    Array.isArray(respuesta.hallazgos) && respuesta.hallazgos.length > 0
+      ? respuesta.hallazgos
+      : respuesta.hallazgo ||
+          respuesta.accion ||
+          respuesta.responsable ||
+          respuesta.fecha_compromiso
+        ? [
+            {
+              hallazgo: respuesta.hallazgo ?? "",
+              accion: respuesta.accion ?? "",
+              responsable: respuesta.responsable ?? "",
+              fechaCompromiso: respuesta.fecha_compromiso ?? "",
+            },
+          ]
+        : [];
+
   return {
     id: respuesta.id,
     categoria: respuesta.categoria,
@@ -42,10 +73,8 @@ function aEditable(respuesta: RespuestaSeguridadFila): RespuestaEditable {
     peso: Number(respuesta.peso_aplicado),
     orden: respuesta.orden,
     evaluacion: respuesta.evaluacion,
-    hallazgo: respuesta.hallazgo ?? "",
-    accion: respuesta.accion ?? "",
-    responsable: respuesta.responsable ?? "",
-    fechaCompromiso: respuesta.fecha_compromiso ?? "",
+    hallazgos:
+      guardados.length > 0 ? guardados : [{ ...HALLAZGO_VACIO }],
   };
 }
 
@@ -109,14 +138,67 @@ export function FormularioAuditoriaSeguridad({
 
   const nivel = nivelSeguridad(resultado.cumplimiento);
 
-  function actualizar(
+  function actualizarEvaluacion(
     id: string,
-    campo: "evaluacion" | "hallazgo" | "accion" | "responsable" | "fechaCompromiso",
+    evaluacion: Exclude<EvaluacionSeguridad, "pendiente">
+  ) {
+    setFilas((actuales) =>
+      actuales.map((fila) => {
+        if (fila.id !== id) return fila;
+
+        if (evaluacion === "no_cumple" && fila.hallazgos.length === 0) {
+          return { ...fila, evaluacion, hallazgos: [{ ...HALLAZGO_VACIO }] };
+        }
+
+        return { ...fila, evaluacion };
+      })
+    );
+  }
+
+  function actualizarHallazgo(
+    id: string,
+    indice: number,
+    campo: keyof HallazgoEditable,
     valor: string
   ) {
     setFilas((actuales) =>
       actuales.map((fila) =>
-        fila.id === id ? { ...fila, [campo]: valor } : fila
+        fila.id === id
+          ? {
+              ...fila,
+              hallazgos: fila.hallazgos.map((hallazgo, posicion) =>
+                posicion === indice
+                  ? { ...hallazgo, [campo]: valor }
+                  : hallazgo
+              ),
+            }
+          : fila
+      )
+    );
+  }
+
+  function agregarHallazgo(id: string) {
+    setFilas((actuales) =>
+      actuales.map((fila) =>
+        fila.id === id
+          ? { ...fila, hallazgos: [...fila.hallazgos, { ...HALLAZGO_VACIO }] }
+          : fila
+      )
+    );
+  }
+
+  function quitarHallazgo(id: string, indice: number) {
+    setFilas((actuales) =>
+      actuales.map((fila) =>
+        fila.id === id
+          ? {
+              ...fila,
+              hallazgos:
+                fila.hallazgos.length > 1
+                  ? fila.hallazgos.filter((_, posicion) => posicion !== indice)
+                  : [{ ...HALLAZGO_VACIO }],
+            }
+          : fila
       )
     );
   }
@@ -131,10 +213,8 @@ export function FormularioAuditoriaSeguridad({
         filas.map((fila) => ({
           id: fila.id,
           evaluacion: fila.evaluacion,
-          hallazgo: fila.hallazgo,
-          accion: fila.accion,
-          responsable: fila.responsable,
-          fechaCompromiso: fila.fechaCompromiso,
+          hallazgos:
+            fila.evaluacion === "no_cumple" ? fila.hallazgos : [],
         })),
         observaciones,
         completar
@@ -249,7 +329,7 @@ export function FormularioAuditoriaSeguridad({
                           key={opcion.valor}
                           type="button"
                           onClick={() =>
-                            actualizar(fila.id, "evaluacion", opcion.valor)
+                            actualizarEvaluacion(fila.id, opcion.valor)
                           }
                           disabled={bloqueado || pendiente}
                           className={`rounded-lg border px-3 py-2 text-sm font-semibold transition disabled:opacity-60 ${
@@ -270,79 +350,130 @@ export function FormularioAuditoriaSeguridad({
                   </div>
 
                   {fila.evaluacion === "no_cumple" && (
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                      <label className="block sm:col-span-2 lg:col-span-2">
-                        <span className="mb-1 block text-[11px] font-medium text-tenue">
-                          Hallazgo
-                        </span>
-                        <input
-                          type="text"
-                          value={fila.hallazgo}
-                          onChange={(evento) =>
-                            actualizar(fila.id, "hallazgo", evento.target.value)
-                          }
-                          maxLength={2000}
-                          disabled={bloqueado || pendiente}
-                          placeholder="Describe el riesgo detectado."
-                          className={`${CLASE_INPUT} text-sm`}
-                        />
-                      </label>
+                    <div className="mt-4 space-y-3">
+                      {fila.hallazgos.map((hallazgo, indice) => (
+                        <div
+                          key={`${fila.id}-${indice}`}
+                          className="rounded-lg border border-red-100 bg-red-50/30 p-3"
+                        >
+                          <div className="mb-3 flex items-center justify-between gap-2">
+                            <p className="text-xs font-semibold text-red-800">
+                              Hallazgo {indice + 1}
+                            </p>
+                            {fila.hallazgos.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => quitarHallazgo(fila.id, indice)}
+                                disabled={bloqueado || pendiente}
+                                aria-label={`Quitar hallazgo ${indice + 1}`}
+                                className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2 py-1 text-[11px] font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                              >
+                                <FiTrash2 className="size-3.5" />
+                                Quitar
+                              </button>
+                            )}
+                          </div>
 
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-medium text-tenue">
-                          Acción
-                        </span>
-                        <input
-                          type="text"
-                          value={fila.accion}
-                          onChange={(evento) =>
-                            actualizar(fila.id, "accion", evento.target.value)
-                          }
-                          maxLength={2000}
-                          disabled={bloqueado || pendiente}
-                          placeholder="Acción recomendada"
-                          className={`${CLASE_INPUT} text-sm`}
-                        />
-                      </label>
+                          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <label className="block sm:col-span-2">
+                              <span className="mb-1 block text-[11px] font-medium text-tenue">
+                                Hallazgo
+                              </span>
+                              <input
+                                type="text"
+                                value={hallazgo.hallazgo}
+                                onChange={(evento) =>
+                                  actualizarHallazgo(
+                                    fila.id,
+                                    indice,
+                                    "hallazgo",
+                                    evento.target.value
+                                  )
+                                }
+                                maxLength={2000}
+                                disabled={bloqueado || pendiente}
+                                placeholder="Describe el riesgo detectado."
+                                className={`${CLASE_INPUT} text-sm`}
+                              />
+                            </label>
 
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-medium text-tenue">
-                          Responsable
-                        </span>
-                        <input
-                          type="text"
-                          value={fila.responsable}
-                          onChange={(evento) =>
-                            actualizar(
-                              fila.id,
-                              "responsable",
-                              evento.target.value
-                            )
-                          }
-                          maxLength={120}
-                          disabled={bloqueado || pendiente}
-                          className={`${CLASE_INPUT} text-sm`}
-                        />
-                      </label>
+                            <label className="block">
+                              <span className="mb-1 block text-[11px] font-medium text-tenue">
+                                Acción
+                              </span>
+                              <input
+                                type="text"
+                                value={hallazgo.accion}
+                                onChange={(evento) =>
+                                  actualizarHallazgo(
+                                    fila.id,
+                                    indice,
+                                    "accion",
+                                    evento.target.value
+                                  )
+                                }
+                                maxLength={2000}
+                                disabled={bloqueado || pendiente}
+                                placeholder="Acción recomendada"
+                                className={`${CLASE_INPUT} text-sm`}
+                              />
+                            </label>
 
-                      <label className="block">
-                        <span className="mb-1 block text-[11px] font-medium text-tenue">
-                          Fecha compromiso
-                        </span>
-                        <input
-                          type="date"
-                          value={fila.fechaCompromiso}
-                          onChange={(evento) =>
-                            actualizar(
-                              fila.id,
-                              "fechaCompromiso",
-                              evento.target.value
-                            )
-                          }
-                          disabled={bloqueado || pendiente}
-                          className={`${CLASE_INPUT} text-sm`}
-                        />
-                      </label>
+                            <label className="block">
+                              <span className="mb-1 block text-[11px] font-medium text-tenue">
+                                Responsable
+                              </span>
+                              <input
+                                type="text"
+                                value={hallazgo.responsable}
+                                onChange={(evento) =>
+                                  actualizarHallazgo(
+                                    fila.id,
+                                    indice,
+                                    "responsable",
+                                    evento.target.value
+                                  )
+                                }
+                                maxLength={120}
+                                disabled={bloqueado || pendiente}
+                                className={`${CLASE_INPUT} text-sm`}
+                              />
+                            </label>
+
+                            <label className="block">
+                              <span className="mb-1 block text-[11px] font-medium text-tenue">
+                                Fecha compromiso
+                              </span>
+                              <input
+                                type="date"
+                                value={hallazgo.fechaCompromiso}
+                                onChange={(evento) =>
+                                  actualizarHallazgo(
+                                    fila.id,
+                                    indice,
+                                    "fechaCompromiso",
+                                    evento.target.value
+                                  )
+                                }
+                                disabled={bloqueado || pendiente}
+                                className={`${CLASE_INPUT} text-sm`}
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      ))}
+
+                      {!bloqueado && (
+                        <button
+                          type="button"
+                          onClick={() => agregarHallazgo(fila.id)}
+                          disabled={pendiente}
+                          className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50 disabled:opacity-60"
+                        >
+                          <FiPlus className="size-4" />
+                          Agregar hallazgo
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -386,7 +517,11 @@ export function FormularioAuditoriaSeguridad({
                 disabled={pendiente}
                 className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-4 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara disabled:opacity-60"
               >
-                <FiSave className="size-4" />
+                {pendiente ? (
+                  <FiLoader className="size-4 animate-spin" />
+                ) : (
+                  <FiSave className="size-4" />
+                )}
                 {pendiente ? "Guardando…" : "Guardar borrador"}
               </button>
               <button
@@ -395,7 +530,11 @@ export function FormularioAuditoriaSeguridad({
                 disabled={pendiente}
                 className={`inline-flex items-center gap-2 ${CLASE_BOTON_PRIMARIO}`}
               >
-                <FiCheck className="size-4" />
+                {pendiente ? (
+                  <FiLoader className="size-4 animate-spin" />
+                ) : (
+                  <FiCheck className="size-4" />
+                )}
                 {pendiente ? "Guardando…" : "Completar auditoría"}
               </button>
             </>
@@ -408,7 +547,11 @@ export function FormularioAuditoriaSeguridad({
               disabled={reabriendo}
               className="inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 disabled:opacity-60"
             >
-              <FiRotateCcw className="size-4" />
+              {reabriendo ? (
+                <FiLoader className="size-4 animate-spin" />
+              ) : (
+                <FiRotateCcw className="size-4" />
+              )}
               {reabriendo ? "Reabriendo…" : "Reabrir para edición"}
             </button>
           )}

@@ -2,8 +2,13 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { FiArrowLeft, FiPlus, FiSave, FiTrash2 } from "react-icons/fi";
+import { BotonEnviar } from "@/components/boton-enviar";
 import { requireModulo } from "@/lib/auth";
-import type { Criterio5S, Paso5S } from "@/lib/auditorias";
+import {
+  etiquetaPaso5S,
+  type Criterio5S,
+  type Paso5S,
+} from "@/lib/auditorias";
 import { CLASE_INPUT } from "@/lib/estilos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { primerError } from "@/lib/supabase/errores";
@@ -106,7 +111,7 @@ export default async function Catalogo5SPage({
                   <input type="hidden" name="paso" value={paso.paso} />
                   <div>
                     <p className="etiqueta-tecnica text-[9px] text-acento">
-                      Paso {paso.paso}
+                      {etiquetaPaso5S(paso.paso)}
                     </p>
                     <p className="text-xs text-tenue">
                       {propios.length} criterio(s)
@@ -147,13 +152,13 @@ export default async function Catalogo5SPage({
                     />
                     Activo
                   </label>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara"
+                  <BotonEnviar
+                    className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara disabled:opacity-60"
+                    pendingText="Guardando…"
                   >
                     <FiSave className="size-4" />
-                    Guardar paso
-                  </button>
+                    Guardar S
+                  </BotonEnviar>
                 </form>
               </div>
 
@@ -202,21 +207,21 @@ export default async function Catalogo5SPage({
                       Activo
                     </label>
                     <div className="flex gap-2">
-                      <button
-                        type="submit"
-                        aria-label="Guardar criterio"
-                        className="rounded-lg border border-borde bg-white p-2.5 text-tenue transition hover:bg-superficie-clara"
+                      <BotonEnviar
+                        ariaLabel="Guardar criterio"
+                        pendingText=""
+                        className="rounded-lg border border-borde bg-white p-2.5 text-tenue transition hover:bg-superficie-clara disabled:opacity-60"
                       >
                         <FiSave className="size-4" />
-                      </button>
-                      <button
-                        type="submit"
+                      </BotonEnviar>
+                      <BotonEnviar
                         formAction={eliminarCriterio5S}
-                        aria-label="Eliminar criterio"
-                        className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-700 transition hover:bg-red-100"
+                        ariaLabel="Eliminar criterio"
+                        pendingText=""
+                        className="rounded-lg border border-red-200 bg-red-50 p-2.5 text-red-700 transition hover:bg-red-100 disabled:opacity-60"
                       >
                         <FiTrash2 className="size-4" />
-                      </button>
+                      </BotonEnviar>
                     </div>
                   </form>
                 ))}
@@ -262,13 +267,13 @@ export default async function Catalogo5SPage({
                     />
                     Activo
                   </label>
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara sm:col-start-3 sm:justify-self-end"
+                  <BotonEnviar
+                    className="inline-flex items-center gap-2 rounded-lg border border-borde bg-white px-3 py-2.5 text-sm font-medium text-tenue transition hover:bg-superficie-clara disabled:opacity-60 sm:col-start-3 sm:justify-self-end"
+                    pendingText="Agregando…"
                   >
                     <FiPlus className="size-4" />
                     Agregar
-                  </button>
+                  </BotonEnviar>
                 </form>
               </div>
             </section>

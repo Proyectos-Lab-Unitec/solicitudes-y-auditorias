@@ -2,9 +2,10 @@
  * Plantilla base de Auditoría 5S embebida.
  *
  * Se generó desde `Recursos/Auditorias 5's/Auditoria 5S Lab Fisica 7-05-2024.xlsx`
- * conservando estilos, combinaciones, fórmulas, logo y configuración de
- * impresión. El nombre de la hoja y los datos se completan al generar el Excel.
- * No editar a mano.
+ * conservando estilos, combinaciones, fórmulas y configuración de impresión.
+ * El encabezado, las firmas, las imágenes y el gráfico se restauran desde
+ * `auditoria-5s-original.ts`. El nombre de la hoja y los datos se completan al
+ * generar el Excel. No editar a mano.
  */
 export const AUDITORIA_5S_PLANTILLA_BASE64 = [
   "UEsDBAoAAAAIABIPiV09cySLbAEAAJoFAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbK1UyW7CMBC99ysiX1Fi6KGqKgKH0h5bpNIP",

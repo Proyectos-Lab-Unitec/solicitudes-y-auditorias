@@ -123,37 +123,53 @@ export async function generarAuditoriaSeguridadExcel({
   });
 
   for (const respuesta of ordenadas) {
-    const valores = [
-      ETIQUETA_CATEGORIA_SEGURIDAD[respuesta.categoria],
-      respuesta.descripcion,
-      respuesta.peso_aplicado,
-      ETIQUETA_EVALUACION_SEGURIDAD[respuesta.evaluacion],
-      respuesta.hallazgo ?? "",
-      respuesta.accion ?? "",
-      respuesta.responsable ?? "",
-      respuesta.fecha_compromiso ? formatearFecha(respuesta.fecha_compromiso) : "",
-    ];
+    const hallazgos =
+      Array.isArray(respuesta.hallazgos) && respuesta.hallazgos.length > 0
+        ? respuesta.hallazgos
+        : [
+            {
+              hallazgo: respuesta.hallazgo ?? "",
+              accion: respuesta.accion ?? "",
+              responsable: respuesta.responsable ?? "",
+              fechaCompromiso: respuesta.fecha_compromiso ?? "",
+            },
+          ];
 
-    valores.forEach((valor, indice) => {
-      const celda = hoja.getCell(fila, indice + 1);
-      celda.value = valor;
-      celda.font = { name: "Arial", size: 10 };
-      celda.alignment = {
-        vertical: "top",
-        horizontal: indice === 2 ? "center" : "left",
-        wrapText: true,
-      };
-      celda.border = borde();
-      if (respuesta.evaluacion === "no_cumple") {
-        celda.fill = {
-          type: "pattern",
-          pattern: "solid",
-          fgColor: { argb: "FFFEF2F2" },
+    for (const hallazgo of hallazgos) {
+      const valores = [
+        ETIQUETA_CATEGORIA_SEGURIDAD[respuesta.categoria],
+        respuesta.descripcion,
+        respuesta.peso_aplicado,
+        ETIQUETA_EVALUACION_SEGURIDAD[respuesta.evaluacion],
+        hallazgo.hallazgo ?? "",
+        hallazgo.accion ?? "",
+        hallazgo.responsable ?? "",
+        hallazgo.fechaCompromiso
+          ? formatearFecha(hallazgo.fechaCompromiso)
+          : "",
+      ];
+
+      valores.forEach((valor, indice) => {
+        const celda = hoja.getCell(fila, indice + 1);
+        celda.value = valor;
+        celda.font = { name: "Arial", size: 10 };
+        celda.alignment = {
+          vertical: "top",
+          horizontal: indice === 2 ? "center" : "left",
+          wrapText: true,
         };
-      }
-    });
+        celda.border = borde();
+        if (respuesta.evaluacion === "no_cumple") {
+          celda.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFFEF2F2" },
+          };
+        }
+      });
 
-    fila += 1;
+      fila += 1;
+    }
   }
 
   if (respuestas.length === 0) {

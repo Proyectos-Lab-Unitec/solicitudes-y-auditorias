@@ -20,7 +20,11 @@ export async function GET(
     return new Response("No autorizado.", { status: 401 });
   }
 
-  if (perfil.rol !== "admin" && perfil.rol !== "consultor") {
+  if (
+    perfil.rol !== "admin" &&
+    perfil.rol !== "usuario" &&
+    perfil.rol !== "consultor"
+  ) {
     return new Response("Sin acceso.", { status: 403 });
   }
 

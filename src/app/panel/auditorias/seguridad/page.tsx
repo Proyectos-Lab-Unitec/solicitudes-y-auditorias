@@ -25,6 +25,7 @@ export default async function AuditoriasSeguridadPage() {
   await connection();
   const perfil = await requireModulo("auditorias-seguridad");
   const esAdmin = perfil.rol === "admin";
+  const puedeEditar = perfil.rol === "admin" || perfil.rol === "usuario";
 
   const supabase = createAdminClient();
   const [labsRes, auditoriasRes, perfilesRes] = await Promise.all([
@@ -118,13 +119,13 @@ export default async function AuditoriasSeguridadPage() {
         </p>
       )}
 
-      {esAdmin && (
+      {puedeEditar && (
         <NuevaAuditoriaSeguridad
           laboratorios={laboratorios.filter((lab) => lab.activo)}
         />
       )}
 
-      {!esAdmin && (
+      {!puedeEditar && (
         <p className="rounded-xl border border-borde bg-tarjeta px-4 py-3 text-sm text-tenue">
           Estás viendo las auditorías en modo solo lectura.
         </p>
