@@ -73,6 +73,7 @@ export type Paso5S = {
 
 export type Criterio5S = {
   id: string;
+  laboratorio_id: string;
   paso: number;
   texto: string;
   puntaje_maximo: number;

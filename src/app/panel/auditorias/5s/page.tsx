@@ -80,7 +80,7 @@ export default async function Auditorias5SPage() {
               href="/panel/auditorias/5s/catalogo"
               className="mt-2 inline-flex text-sm font-medium text-acento hover:underline"
             >
-              Editar catálogo de criterios
+              Editar catálogo por laboratorio
             </Link>
           )}
         </div>

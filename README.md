@@ -95,6 +95,7 @@ Las migraciones viven en `supabase/migrations/` y son la fuente de verdad:
 | `0020_trimestres_service_role.sql` | grants de `service_role` en `trimestres_config` y defaults para tablas nuevas |
 | `0024_auditorias_5s_seguridad.sql` | auditorías 5S y de seguridad, catálogos, RLS y semillas |
 | `0025_auditorias_usuario_hallazgos.sql` | rol usuario en auditorías y varios hallazgos por riesgo |
+| `0026_criterios_5s_por_laboratorio.sql` | criterios 5S editables por laboratorio, sembrados desde los Excel |
 
 En local:
 
@@ -383,7 +384,7 @@ coma).
 | `/panel/descarte` | Solicitudes de descarte (usuario) |
 | `/panel/auditorias/5s` | Auditorías 5S (admin y consultor) |
 | `/panel/auditorias/5s/[id]` | Ejecución y detalle de una auditoría 5S |
-| `/panel/auditorias/5s/catalogo` | Catálogo de criterios 5S (solo admin) |
+| `/panel/auditorias/5s/catalogo` | Catálogo de criterios 5S por laboratorio (solo admin) |
 | `/panel/auditorias/seguridad` | Auditorías de seguridad (admin y consultor) |
 | `/panel/auditorias/seguridad/[id]` | Ejecución y detalle de una auditoría de seguridad |
 | `/panel/auditorias/seguridad/catalogo` | Catálogo de riesgos por laboratorio (solo admin) |

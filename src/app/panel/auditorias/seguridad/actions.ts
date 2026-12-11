@@ -403,6 +403,45 @@ export async function reabrirAuditoriaSeguridad(
   }
 }
 
+export async function eliminarAuditoriaSeguridad(
+  auditoriaId: string
+): Promise<EstadoAccion> {
+  const perfil = await exigirEditor();
+  if (!perfil) return { ok: false, error: "No autorizado." };
+  if (!auditoriaId) return { ok: false, error: "Auditoría inválida." };
+
+  try {
+    const supabase = createAdminClient();
+    const { data: auditoria } = await supabase
+      .from("auditorias_seguridad")
+      .select("id")
+      .eq("id", auditoriaId)
+      .maybeSingle();
+
+    if (!auditoria) {
+      return { ok: false, error: "Auditoría no encontrada." };
+    }
+
+    const { error } = await supabase
+      .from("auditorias_seguridad")
+      .delete()
+      .eq("id", auditoriaId);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidar();
+    return { ok: true, mensaje: "Auditoría de seguridad eliminada." };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo eliminar la auditoría.",
+    };
+  }
+}
+
 function volverCatalogo(lab: string, mensaje?: string): never {
   const query = mensaje
     ? `?lab=${lab}&error=${encodeURIComponent(mensaje)}`

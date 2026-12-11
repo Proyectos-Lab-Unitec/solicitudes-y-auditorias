@@ -17,6 +17,7 @@ import {
 } from "@/lib/auditorias";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { primerError } from "@/lib/supabase/errores";
+import { BotonEliminarAuditoria5S } from "../components/boton-eliminar";
 import { FormularioAuditoria5S } from "../components/formulario-auditoria";
 
 export const instant = false;
@@ -124,6 +125,13 @@ export default async function Auditoria5SDetallePage({
             >
               Descargar Excel
             </BotonDescarga>
+            {puedeEditar && (
+              <BotonEliminarAuditoria5S
+                id={auditoria.id}
+                numero={auditoria.numero}
+                laboratorio={laboratorio.nombre}
+              />
+            )}
           </div>
         </div>
       </section>

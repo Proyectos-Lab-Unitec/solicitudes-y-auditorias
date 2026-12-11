@@ -103,7 +103,8 @@ export async function crearAuditoria5s(
           .order("orden"),
         supabase
           .from("catalogo_criterios_5s")
-          .select("id, paso, texto, puntaje_maximo, orden")
+          .select("id, laboratorio_id, paso, texto, puntaje_maximo, orden")
+          .eq("laboratorio_id", laboratorioId)
           .eq("activo", true)
           .order("paso")
           .order("orden"),
@@ -114,7 +115,8 @@ export async function crearAuditoria5s(
     if (!criterios || criterios.length === 0) {
       return {
         ok: false,
-        error: "No hay criterios 5S activos. Configura el catálogo primero.",
+        error:
+          "No hay criterios 5S activos para este laboratorio. Configura el catálogo primero.",
       };
     }
 
@@ -383,30 +385,79 @@ export async function reabrirAuditoria5s(
   }
 }
 
-function volverCatalogo(mensaje?: string): never {
-  const query = mensaje ? `?error=${encodeURIComponent(mensaje)}` : "?ok=1";
-  redirect(`/panel/auditorias/5s/catalogo${query}`);
+export async function eliminarAuditoria5s(
+  auditoriaId: string
+): Promise<EstadoAccion> {
+  const perfil = await exigirEditor();
+  if (!perfil) return { ok: false, error: "No autorizado." };
+  if (!auditoriaId) return { ok: false, error: "Auditoría inválida." };
+
+  try {
+    const supabase = createAdminClient();
+    const { data: auditoria } = await supabase
+      .from("auditorias_5s")
+      .select("id")
+      .eq("id", auditoriaId)
+      .maybeSingle();
+
+    if (!auditoria) {
+      return { ok: false, error: "Auditoría no encontrada." };
+    }
+
+    const { error } = await supabase
+      .from("auditorias_5s")
+      .delete()
+      .eq("id", auditoriaId);
+
+    if (error) return { ok: false, error: error.message };
+
+    revalidar();
+    return { ok: true, mensaje: "Auditoría 5S eliminada." };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "No se pudo eliminar la auditoría.",
+    };
+  }
+}
+
+function volverCatalogo(mensaje?: string, laboratorioId?: string): never {
+  const params = new URLSearchParams();
+  if (laboratorioId) params.set("lab", laboratorioId);
+  if (mensaje) params.set("error", mensaje);
+  else params.set("ok", "1");
+  redirect(`/panel/auditorias/5s/catalogo?${params.toString()}`);
 }
 
 export async function guardarPaso5S(formData: FormData): Promise<void> {
   const perfil = await exigirAdmin();
   if (!perfil) redirect("/panel");
 
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
   const paso = Number.parseInt(leerTexto(formData, "paso"), 10);
   const nombre = leerTexto(formData, "nombre");
   const peso = Number(leerTexto(formData, "peso"));
   const activo = formData.get("activo") === "on";
 
   if (!Number.isInteger(paso) || paso < 1 || paso > 5) {
-    volverCatalogo("La S no es válida.");
+    volverCatalogo("La S no es válida.", laboratorioId);
   }
 
   if (nombre.length < 3 || nombre.length > 80) {
-    volverCatalogo("El nombre de la S debe tener entre 3 y 80 caracteres.");
+    volverCatalogo(
+      "El nombre de la S debe tener entre 3 y 80 caracteres.",
+      laboratorioId
+    );
   }
 
   if (!Number.isFinite(peso) || peso <= 0 || peso > 100) {
-    volverCatalogo("El peso debe ser mayor que 0 y menor o igual a 100.");
+    volverCatalogo(
+      "El peso debe ser mayor que 0 y menor o igual a 100.",
+      laboratorioId
+    );
   }
 
   const supabase = createAdminClient();
@@ -415,11 +466,11 @@ export async function guardarPaso5S(formData: FormData): Promise<void> {
     .update({ nombre, peso, activo })
     .eq("paso", paso);
 
-  if (error) volverCatalogo(error.message);
+  if (error) volverCatalogo(error.message, laboratorioId);
 
   revalidatePath("/panel/auditorias/5s/catalogo");
   revalidatePath("/panel/auditorias/5s");
-  redirect("/panel/auditorias/5s/catalogo?ok=1");
+  volverCatalogo(undefined, laboratorioId);
 }
 
 export async function guardarCriterio5S(formData: FormData): Promise<void> {
@@ -427,17 +478,25 @@ export async function guardarCriterio5S(formData: FormData): Promise<void> {
   if (!perfil) redirect("/panel");
 
   const id = leerTexto(formData, "id");
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
   const paso = Number.parseInt(leerTexto(formData, "paso"), 10);
   const texto = leerTexto(formData, "texto");
   const puntajeMaximo = Number(leerTexto(formData, "puntaje_maximo"));
   const activo = formData.get("activo") === "on";
 
+  if (!laboratorioId) {
+    volverCatalogo("Selecciona un laboratorio.");
+  }
+
   if (!Number.isInteger(paso) || paso < 1 || paso > 5) {
-    volverCatalogo("La S no es válida.");
+    volverCatalogo("La S no es válida.", laboratorioId);
   }
 
   if (texto.length < 5 || texto.length > 500) {
-    volverCatalogo("El criterio debe tener entre 5 y 500 caracteres.");
+    volverCatalogo(
+      "El criterio debe tener entre 5 y 500 caracteres.",
+      laboratorioId
+    );
   }
 
   if (
@@ -445,10 +504,23 @@ export async function guardarCriterio5S(formData: FormData): Promise<void> {
     puntajeMaximo <= 0 ||
     puntajeMaximo > 100
   ) {
-    volverCatalogo("El puntaje máximo debe estar entre 0 y 100.");
+    volverCatalogo(
+      "El puntaje máximo debe estar entre 0 y 100.",
+      laboratorioId
+    );
   }
 
   const supabase = createAdminClient();
+
+  const { data: laboratorio } = await supabase
+    .from("laboratorios")
+    .select("id")
+    .eq("id", laboratorioId)
+    .maybeSingle();
+
+  if (!laboratorio) {
+    volverCatalogo("El laboratorio no existe.");
+  }
 
   if (id) {
     const { error } = await supabase
@@ -458,31 +530,36 @@ export async function guardarCriterio5S(formData: FormData): Promise<void> {
         puntaje_maximo: puntajeMaximo,
         activo,
       })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("laboratorio_id", laboratorioId);
 
-    if (error) volverCatalogo(error.message);
+    if (error) volverCatalogo(error.message, laboratorioId);
   } else {
     const { data: existentes } = await supabase
       .from("catalogo_criterios_5s")
       .select("id")
+      .eq("laboratorio_id", laboratorioId)
       .eq("paso", paso);
 
     const limite = MAX_CRITERIOS_POR_PASO[paso] ?? 3;
     if ((existentes ?? []).length >= limite) {
       volverCatalogo(
-        `El formato original admite hasta ${limite} criterios en la S${paso}.`
+        `El formato original admite hasta ${limite} criterios en la S${paso}.`,
+        laboratorioId
       );
     }
 
     const { data: ultimo } = await supabase
       .from("catalogo_criterios_5s")
       .select("orden")
+      .eq("laboratorio_id", laboratorioId)
       .eq("paso", paso)
       .order("orden", { ascending: false })
       .limit(1)
       .maybeSingle();
 
     const { error } = await supabase.from("catalogo_criterios_5s").insert({
+      laboratorio_id: laboratorioId,
       paso,
       texto,
       puntaje_maximo: puntajeMaximo,
@@ -490,12 +567,12 @@ export async function guardarCriterio5S(formData: FormData): Promise<void> {
       activo,
     });
 
-    if (error) volverCatalogo(error.message);
+    if (error) volverCatalogo(error.message, laboratorioId);
   }
 
   revalidatePath("/panel/auditorias/5s/catalogo");
   revalidatePath("/panel/auditorias/5s");
-  redirect("/panel/auditorias/5s/catalogo?ok=1");
+  volverCatalogo(undefined, laboratorioId);
 }
 
 export async function eliminarCriterio5S(formData: FormData): Promise<void> {
@@ -503,17 +580,19 @@ export async function eliminarCriterio5S(formData: FormData): Promise<void> {
   if (!perfil) redirect("/panel");
 
   const id = leerTexto(formData, "id");
-  if (!id) volverCatalogo("Criterio inválido.");
+  const laboratorioId = leerTexto(formData, "laboratorio_id");
+  if (!id || !laboratorioId) volverCatalogo("Criterio inválido.", laboratorioId);
 
   const supabase = createAdminClient();
   const { error } = await supabase
     .from("catalogo_criterios_5s")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("laboratorio_id", laboratorioId);
 
-  if (error) volverCatalogo(error.message);
+  if (error) volverCatalogo(error.message, laboratorioId);
 
   revalidatePath("/panel/auditorias/5s/catalogo");
   revalidatePath("/panel/auditorias/5s");
-  redirect("/panel/auditorias/5s/catalogo?ok=1");
+  volverCatalogo(undefined, laboratorioId);
 }
