@@ -17,6 +17,13 @@ export const metadata: Metadata = {
   title: "Gestión de Laboratorios | UNITEC",
   description:
     "Solicitudes y auditorías de la Coordinación de Laboratorios de Ingeniería de UNITEC.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    apple: "/apple-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
