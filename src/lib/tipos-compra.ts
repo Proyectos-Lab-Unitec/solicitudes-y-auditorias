@@ -87,7 +87,7 @@ export type SolicitudCompra = {
   justificacion: string;
   estado: EstadoCompra;
   comentario_admin: string | null;
-  solicitante_id: string;
+  solicitante_id: string | null;
   revisado_por: string | null;
   revisado_en: string | null;
   creado_en: string;

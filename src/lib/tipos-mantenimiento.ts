@@ -55,7 +55,7 @@ export type SolicitudMantenimiento = {
   codigo: string;
   laboratorio_id: string | null;
   laboratorio_nombre: string;
-  solicitante_id: string;
+  solicitante_id: string | null;
   tipo: TipoMantenimiento;
   prioridad_sugerida: PrioridadMantenimiento;
 

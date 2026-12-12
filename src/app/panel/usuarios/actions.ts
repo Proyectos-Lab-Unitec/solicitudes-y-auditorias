@@ -234,7 +234,19 @@ export async function eliminarUsuario(id: string): Promise<EstadoAccion> {
 
     const { error } = await supabase.auth.admin.deleteUser(id);
 
-    if (error) return { ok: false, error: error.message };
+    if (error) {
+      // Red de seguridad: si una tabla futura vuelve a bloquear el borrado,
+      // es preferible desactivar la cuenta antes que perder su historial.
+      if (error.message.includes("Database error deleting user")) {
+        return {
+          ok: false,
+          error:
+            "No se pudo eliminar la cuenta porque tiene registros asociados. Desactívala en lugar de eliminarla.",
+        };
+      }
+
+      return { ok: false, error: error.message };
+    }
 
     revalidatePath("/panel/usuarios");
     return { ok: true, mensaje: "Usuario eliminado." };
