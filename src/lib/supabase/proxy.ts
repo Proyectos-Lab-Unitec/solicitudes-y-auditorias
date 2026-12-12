@@ -42,7 +42,10 @@ export async function updateSession(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   const esRutaPublica =
-    path === "/login" || path === "/registro" || path.startsWith("/auth/");
+    path === "/login" ||
+    path === "/registro" ||
+    path === "/recuperar" ||
+    path.startsWith("/auth/");
 
   if (!user && !esRutaPublica) {
     const destino = request.nextUrl.clone();

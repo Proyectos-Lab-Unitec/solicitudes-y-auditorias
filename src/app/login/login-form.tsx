@@ -153,9 +153,15 @@ export function LoginForm({
         </label>
 
         <label className="block">
-          <span className="mb-1.5 block text-sm font-medium text-texto">
-            Contraseña
-          </span>
+          <div className="mb-1.5 flex items-center justify-between gap-3">
+            <span className="text-sm font-medium text-texto">Contraseña</span>
+            <Link
+              href="/recuperar"
+              className="text-xs font-semibold text-acento transition hover:text-superficie-azul"
+            >
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
           <div className="relative">
             <input
               type={verPassword ? "text" : "password"}

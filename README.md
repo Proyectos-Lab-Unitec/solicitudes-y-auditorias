@@ -166,7 +166,8 @@ adaptador OpenNext, así que no hay que declarar plugins.
 3. En Supabase → **Authentication → URL Configuration**:
    - **Site URL**: la URL del sitio en Netlify.
    - **Redirect URLs**: `https://<sitio>.netlify.app/**` y, para desarrollo,
-     `http://localhost:3000/**`.
+     `http://localhost:3000/**`. El flujo de recuperación de contraseña usa
+     `https://<sitio>/auth/callback`, así que esa URL debe quedar cubierta.
 
 4. Aplica las migraciones con `supabase db push` antes del primer despliegue.
 5. Crea el primer administrador (ver abajo).
@@ -351,6 +352,23 @@ Requiere `SUPABASE_SERVICE_ROLE_KEY` en el servidor, porque el CRUD bypassa RLS.
   crea la cuenta ya confirmada desde el servidor.
 - **Auth → Settings → Allowed email domains**: agregar los dominios
   institucionales (`unitec.edu` y `unitec.edu.hn`) como segunda barrera.
+- **Auth → Emails / SMTP**: configurar SMTP propio para producción. El servicio
+  de correo integrado de Supabase tiene límites muy bajos y solo entrega a
+  direcciones del equipo del proyecto; sin SMTP los enlaces de recuperación no
+  llegan a los usuarios.
+
+### Recuperación de contraseña
+
+1. En `/login`, el enlace **¿Olvidaste tu contraseña?** lleva a `/recuperar`.
+2. La persona escribe su correo y Supabase envía un enlace de recuperación.
+3. El enlace pasa por `/auth/callback`, que crea la sesión de recuperación y
+   redirige a `/restablecer`.
+4. En `/restablecer` se define la contraseña nueva; luego se cierra la sesión y
+   se vuelve a `/login` con un aviso de confirmación.
+
+El callback soporta el flujo PKCE (`?code=`) y plantillas con
+`{{ .TokenHash }}` (`?token_hash=...&type=recovery`). La respuesta de
+`/recuperar` es siempre neutra para no revelar si un correo tiene cuenta.
 
 El registro valida el dominio en el navegador y en las acciones del servidor.
 Por defecto se aceptan `unitec.edu` y `unitec.edu.hn`;
@@ -363,6 +381,9 @@ coma).
 | --- | --- |
 | `/` | Redirige a `/login` o `/panel` según la sesión |
 | `/login` | Inicio de sesión |
+| `/recuperar` | Solicitud de enlace para restablecer contraseña |
+| `/restablecer` | Crear una contraseña nueva con la sesión de recuperación |
+| `/auth/callback` | Canjea el enlace del correo por una sesión |
 | `/registro` | Registro con correo institucional |
 | `/panel` | Panel con módulos y estado de la cuenta |
 | `/panel/usuarios` | CRUD de usuarios (solo admin) |
