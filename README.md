@@ -352,23 +352,52 @@ Requiere `SUPABASE_SERVICE_ROLE_KEY` en el servidor, porque el CRUD bypassa RLS.
   crea la cuenta ya confirmada desde el servidor.
 - **Auth → Settings → Allowed email domains**: agregar los dominios
   institucionales (`unitec.edu` y `unitec.edu.hn`) como segunda barrera.
-- **Auth → Emails / SMTP**: configurar SMTP propio para producción. El servicio
-  de correo integrado de Supabase tiene límites muy bajos y solo entrega a
-  direcciones del equipo del proyecto; sin SMTP los enlaces de recuperación no
-  llegan a los usuarios.
+- **Auth → Emails**: el proyecto no usa el SMTP integrado ni un SMTP externo.
+  Los correos de Auth los envía la función `send-email` a través del flujo de
+  Power Automate que ya usa la app (ver abajo).
+
+### Correos de Auth por Power Automate
+
+El flujo de recuperación de contraseña no depende del correo integrado de
+Supabase. Supabase Auth invoca la Edge Function `supabase/functions/send-email`
+con un **Send Email Hook**; la función verifica la firma con Standard Webhooks y
+reenvía el correo al trigger de Power Automate (`POWER_AUTOMATE_URL`).
+
+Configuración en el proyecto de Supabase (la hace un Owner/Administrator):
+
+1. **Authentication → Hooks → Send Email → HTTPS**
+   - URL: `https://<ref>.supabase.co/functions/v1/send-email`
+   - Genera el secreto y guárdalo.
+2. **Edge Functions → Secrets**:
+   - `SEND_EMAIL_HOOK_SECRET`: el `v1,whsec_...` del hook.
+   - `POWER_AUTOMATE_URL`: la misma URL del flujo que usa la app.
+   - `APP_URL`: la URL pública del sitio.
+3. **Authentication → Rate Limits → Emails sent per hour**: al menos `30`.
+4. Despliega la función con:
+
+   ```bash
+   supabase functions deploy send-email --no-verify-jwt --use-api
+   ```
+
+   La función siempre valida la firma del hook; `--no-verify-jwt` solo evita
+   que Supabase exija un JWT de usuario, porque Auth no lo envía.
+
+Los secretos locales de la función se documentan en
+`supabase/functions/.env.example` (no se versiona el `.env` real).
 
 ### Recuperación de contraseña
 
 1. En `/login`, el enlace **¿Olvidaste tu contraseña?** lleva a `/recuperar`.
-2. La persona escribe su correo y Supabase envía un enlace de recuperación.
-3. El enlace pasa por `/auth/callback`, que crea la sesión de recuperación y
+2. La persona escribe su correo y Supabase dispara el hook de correo.
+3. La función construye el enlace con `token_hash`, lo envía por Power Automate
+   y el enlace pasa por `/auth/callback`, que crea la sesión de recuperación y
    redirige a `/restablecer`.
 4. En `/restablecer` se define la contraseña nueva; luego se cierra la sesión y
    se vuelve a `/login` con un aviso de confirmación.
 
-El callback soporta el flujo PKCE (`?code=`) y plantillas con
-`{{ .TokenHash }}` (`?token_hash=...&type=recovery`). La respuesta de
-`/recuperar` es siempre neutra para no revelar si un correo tiene cuenta.
+El callback soporta el flujo PKCE (`?code=`) y `token_hash` + `type`
+(`?token_hash=...&type=recovery`). La respuesta de `/recuperar` es siempre
+neutra para no revelar si un correo tiene cuenta.
 
 El registro valida el dominio en el navegador y en las acciones del servidor.
 Por defecto se aceptan `unitec.edu` y `unitec.edu.hn`;

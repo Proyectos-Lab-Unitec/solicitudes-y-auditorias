@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FiLoader } from "react-icons/fi";
@@ -15,6 +15,13 @@ export function RestablecerForm() {
   const [verPassword, setVerPassword] = useState(false);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
+
+  // Limpia de la barra de direcciones el token de recuperación ya consumido.
+  useEffect(() => {
+    if (window.location.search) {
+      window.history.replaceState(null, "", "/restablecer");
+    }
+  }, []);
 
   async function guardar(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
